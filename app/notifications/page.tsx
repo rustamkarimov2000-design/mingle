@@ -205,6 +205,10 @@ export default function NotificationsPage() {
         return "👋";
       case "event_join":
         return "🎉";
+      case "new_user":
+        return "🆕";
+      case "verification":
+        return "✅";
       default:
         return "🔔";
     }
@@ -435,6 +439,18 @@ export default function NotificationsPage() {
                         className="bg-pink-50 hover:bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-2 rounded-xl transition"
                       >
                         Посмотреть
+                      </Link>
+                    )}
+
+                    {notification.type === "new_user" && (
+                      <Link
+                        href="/admin"
+                        onClick={() =>
+                          markAsRead(notification.id)
+                        }
+                        className="bg-pink-50 hover:bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-2 rounded-xl transition"
+                      >
+                        Админка
                       </Link>
                     )}
 
