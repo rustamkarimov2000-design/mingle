@@ -76,3 +76,209 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+
+/* =====================================================================
+   MINGLE 2.0 — ДИЗАЙН-СИСТЕМА (этап A1)
+   Только CSS-переменные с префиксом --mingle-.
+   Ни один существующий класс, элемент или переменная не переопределяется,
+   поэтому внешний вид сайта остаётся прежним.
+   Тёмная тема: next-themes с attribute="class" => селектор .dark
+   (переключатель темы пока НЕ показывается пользователям).
+   ===================================================================== */
+
+:root {
+  /* ---------- Палитра (светлая тема) ---------- */
+  --mingle-brand: #ED347E;               /* фирменный розовый: логотип, крупные элементы, графика (3.9:1 — НЕ для мелкого текста) */
+  --mingle-brand-violet: #8B5CF6;        /* фиолетовый акцент: графика и крупные элементы (4.2:1 — НЕ для мелкого текста) */
+
+  /* ---------- Семантические токены ---------- */
+  --mingle-background: #F6F7FB;
+  --mingle-surface: #FFFFFF;
+  --mingle-surface-secondary: #F1F3F8;
+  --mingle-surface-hover: #ECEEF4;
+  --mingle-surface-active: #E3E6EE;
+
+  --mingle-text-primary: #111827;        /* 16.6:1 на фоне, 17.7:1 на карточке */
+  --mingle-text-secondary: #596579;      /* 5.9:1 на белом, 5.5:1 на фоне */
+  --mingle-text-muted: #667085;          /* 5.0:1 на белом, 4.7:1 на фоне */
+  --mingle-text-inverse: #FFFFFF;
+
+  --mingle-border: #E7EAF0;              /* декоративные разделители */
+  --mingle-border-strong: #7C8798;       /* границы полей и контролов, >= 3:1 */
+
+  --mingle-primary: #BE185D;             /* кнопка; белый текст 6.0:1 */
+  --mingle-primary-hover: #9D174D;       /* белый текст 7.9:1 */
+  --mingle-primary-active: #831843;
+  --mingle-primary-foreground: #FFFFFF;
+  --mingle-primary-soft: #FDF2F8;        /* мягкий фон; текст primary на нём 5.5:1 */
+  --mingle-primary-text: #BE185D;        /* розовый как ТЕКСТ (6.0:1 на белом) */
+
+  --mingle-accent: #6D28D9;              /* фиолетовый как ТЕКСТ (7.1:1 на белом) */
+  --mingle-accent-soft: #F3EEFF;         /* текст accent на нём 6.3:1 */
+
+  --mingle-success: #15803D;
+  --mingle-warning: #B45309;
+  --mingle-danger: #B91C1C;
+  --mingle-info: #1D4ED8;
+
+  --mingle-disabled: #79849A;            /* текст неактивного элемента */
+  --mingle-disabled-surface: #EEF0F5;
+  --mingle-focus-ring: #7C3AED;          /* 5.7:1 на белом */
+  --mingle-overlay: rgba(11, 14, 22, 0.55);
+
+  /* ---------- Специальные токены ---------- */
+  --mingle-message-in-bg: #FFFFFF;       /* входящее сообщение */
+  --mingle-message-in-text: #111827;
+  --mingle-message-out-bg: #BE185D;      /* исходящее сообщение */
+  --mingle-message-out-text: #FFFFFF;
+  --mingle-like-active: #E11D48;         /* активный лайк, 4.7:1 на белом */
+  --mingle-nav-active-bg: #FDF2F8;       /* фон активного пункта навигации */
+  --mingle-nav-active-text: #BE185D;
+  --mingle-ai-accent: #6D28D9;           /* AI-помощник */
+  --mingle-ai-soft: #F3EEFF;
+  --mingle-ai-gradient: linear-gradient(135deg, #ED347E 0%, #8B5CF6 100%);
+  --mingle-online: #16A34A;              /* индикатор онлайн, 3.3:1 (графика) */
+  --mingle-online-ring: #FFFFFF;         /* обводка точки онлайн */
+  --mingle-badge-bg: #B91C1C;            /* счётчик уведомлений */
+  --mingle-badge-text: #FFFFFF;          /* 6.5:1 */
+
+  /* ---------- Типографика ----------
+     Geist подключён в layout.tsx через .className (переменная
+     --font-geist-sans пока не объявлена), поэтому цепочка запасных шрифтов
+     нужна. В A2 при необходимости добавим geistSans.variable в layout.tsx. */
+  --mingle-font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mingle-font-display: var(--font-poppins), var(--mingle-font-sans);
+
+  --mingle-text-12: 0.75rem;     /* 12px — вспомогательные подписи (минимум) */
+  --mingle-text-13: 0.8125rem;   /* 13px — даты и метаданные */
+  --mingle-text-14: 0.875rem;    /* 14px — вторичный текст */
+  --mingle-text-15: 0.9375rem;   /* 15px — интерфейс */
+  --mingle-text-16: 1rem;        /* 16px — основной текст и поля ввода */
+  --mingle-text-18: 1.125rem;    /* 18px — заголовок карточки */
+  --mingle-text-20: 1.25rem;     /* 20px — заголовок раздела */
+  --mingle-text-24: 1.5rem;      /* 24px — заголовок страницы */
+  --mingle-text-32: 2rem;        /* 32px — крупный заголовок */
+
+  --mingle-leading-tight: 1.25;
+  --mingle-leading-normal: 1.5;
+  --mingle-leading-relaxed: 1.65;
+
+  /* ---------- Скругления ---------- */
+  --mingle-radius-xs: 6px;
+  --mingle-radius-sm: 10px;
+  --mingle-radius-md: 14px;
+  --mingle-radius-lg: 18px;
+  --mingle-radius-xl: 24px;
+  --mingle-radius-2xl: 28px;
+  --mingle-radius-full: 9999px;
+
+  /* ---------- Отступы ---------- */
+  --mingle-space-1: 4px;
+  --mingle-space-2: 8px;
+  --mingle-space-3: 12px;
+  --mingle-space-4: 16px;
+  --mingle-space-5: 20px;
+  --mingle-space-6: 24px;
+  --mingle-space-8: 32px;
+  --mingle-space-10: 40px;
+  --mingle-space-12: 48px;
+  --mingle-space-16: 64px;
+
+  /* ---------- Тени (светлая тема) ---------- */
+  --mingle-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --mingle-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.07), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --mingle-shadow-md: 0 4px 12px -2px rgba(17, 24, 39, 0.08), 0 2px 4px -2px rgba(17, 24, 39, 0.05);
+  --mingle-shadow-lg: 0 12px 28px -6px rgba(17, 24, 39, 0.12), 0 4px 8px -4px rgba(17, 24, 39, 0.06);
+  --mingle-shadow-modal: 0 24px 64px -12px rgba(17, 24, 39, 0.28), 0 8px 20px -8px rgba(17, 24, 39, 0.12);
+  --mingle-shadow-dropdown: 0 10px 30px -6px rgba(17, 24, 39, 0.16), 0 2px 6px rgba(17, 24, 39, 0.06);
+
+  /* ---------- Размеры интерфейса ---------- */
+  --mingle-touch-min: 44px;              /* минимальная сенсорная область */
+  --mingle-control-height: 48px;         /* кнопка и поле ввода */
+  --mingle-header-height: 72px;          /* верхняя навигация */
+  --mingle-bottom-nav-height: 64px;      /* мобильная навигация без safe-area */
+  --mingle-bottom-nav-total: calc(64px + env(safe-area-inset-bottom, 0px));
+
+  /* ---------- Анимации ---------- */
+  --mingle-duration-fast: 150ms;
+  --mingle-duration-normal: 200ms;
+  --mingle-duration-slow: 250ms;
+  --mingle-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --mingle-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --mingle-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --mingle-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark {
+  /* ---------- Палитра (тёмная тема) ---------- */
+  --mingle-brand: #FF4D94;
+  --mingle-brand-violet: #A78BFA;
+
+  --mingle-background: #0B0E16;
+  --mingle-surface: #151925;
+  --mingle-surface-secondary: #1D2332;
+  --mingle-surface-hover: #252C3F;
+  --mingle-surface-active: #2E3650;
+
+  --mingle-text-primary: #F8FAFC;        /* 18.4:1 на фоне */
+  --mingle-text-secondary: #A5B0C5;      /* 8.0:1 на карточке */
+  --mingle-text-muted: #8791A8;          /* 5.6:1 на карточке */
+  --mingle-text-inverse: #0B0E16;
+
+  --mingle-border: #2A3142;
+  --mingle-border-strong: #5B667D;       /* границы контролов, >= 3:1 */
+
+  --mingle-primary: #FF4D94;
+  --mingle-primary-hover: #FF6AA6;
+  --mingle-primary-active: #FF85B5;
+  --mingle-primary-foreground: #0B0E16;  /* тёмный текст на розовом: 6.2:1 (белый дал бы лишь 3.1:1) */
+  --mingle-primary-soft: #3A1730;
+  --mingle-primary-text: #FF4D94;        /* 5.6:1 на карточке */
+
+  --mingle-accent: #A78BFA;              /* 6.4:1 на карточке */
+  --mingle-accent-soft: #2A2145;
+
+  --mingle-success: #34D399;
+  --mingle-warning: #FBBF24;
+  --mingle-danger: #F87171;
+  --mingle-info: #60A5FA;
+
+  --mingle-disabled: #6B7690;
+  --mingle-disabled-surface: #1D2332;
+  --mingle-focus-ring: #A78BFA;
+  --mingle-overlay: rgba(0, 0, 0, 0.65);
+
+  --mingle-message-in-bg: #1D2332;
+  --mingle-message-in-text: #F8FAFC;
+  --mingle-message-out-bg: #BE185D;
+  --mingle-message-out-text: #FFFFFF;
+  --mingle-like-active: #FF4D94;
+  --mingle-nav-active-bg: #2A1B2E;
+  --mingle-nav-active-text: #FF4D94;
+  --mingle-ai-accent: #A78BFA;
+  --mingle-ai-soft: #2A2145;
+  --mingle-ai-gradient: linear-gradient(135deg, #FF4D94 0%, #A78BFA 100%);
+  --mingle-online: #34D399;
+  --mingle-online-ring: #151925;
+  --mingle-badge-bg: #E11D48;
+  --mingle-badge-text: #FFFFFF;          /* 4.7:1 */
+
+  /* Тени в тёмной теме плотнее: на тёмном фоне мягкие тени не видны */
+  --mingle-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --mingle-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --mingle-shadow-md: 0 4px 14px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --mingle-shadow-lg: 0 14px 32px -6px rgba(0, 0, 0, 0.6), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
+  --mingle-shadow-modal: 0 28px 72px -12px rgba(0, 0, 0, 0.75), 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+  --mingle-shadow-dropdown: 0 12px 32px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Пользователи с настройкой «уменьшить движение»: обнуляются только
+   длительности из токенов --mingle-*. Существующие анимации сайта
+   (animate-pulse, framer-motion и др.) этим блоком не затрагиваются. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mingle-duration-fast: 0ms;
+    --mingle-duration-normal: 0ms;
+    --mingle-duration-slow: 0ms;
+  }
+}
