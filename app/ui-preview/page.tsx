@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import A3Demo from "./A3Demo";
 import { Avatar, Badge, Button, buttonVariants, Card, Chip, EmptyState, Input, Spinner, Textarea } from "@/components/mingle-ui";
 
-/* ВРЕМЕННАЯ страница для проверки компонентов Mingle 2.0 (этап A2).
+/* ВРЕМЕННАЯ страница для проверки компонентов Mingle 2.0 (этапы A2 и A3).
    После проверки удалите папку app/ui-preview целиком. */
 export const metadata: Metadata = {
   title: "UI preview",
@@ -70,6 +71,8 @@ function Showcase({ title }: { title: string }) {
           <Spinner size="sm" /> <Spinner size="md" /> <Spinner size="lg" /> загрузка
         </div>
       </Card>
+
+      <A3Demo />
 
       <Card padding="none" interactive>
         <EmptyState

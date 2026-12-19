@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>Mingle Anime — Алина</title>
+
+<style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    overflow: hidden;
+    background: #f4c7df;
+    font-family: Arial, sans-serif;
+    height: 100dvh;
+    user-select: none;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#background {
+    z-index: 0;
+}
+
+#petals {
+    z-index: 4;
+}
+
+#character {
+    position: fixed;
+    bottom: -2%;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 96dvh;
+    width: min(100vw, 78dvh);
+    z-index: 2;
+    cursor: pointer;
+    outline: none;
+    filter: drop-shadow(0 15px 30px #58286725);
+    transition: filter 1.5s;
+}
+
+#character svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+#character:focus-visible {
+    outline: 2px solid white;
+    border-radius: 30px;
+}
+
+body.night #character {
+    filter:
+        brightness(.83)
+        saturate(.95)
+        drop-shadow(0 0 35px #b688ff60);
+}
+
+#bodyGroup {
+    animation: breathe 4.5s ease-in-out infinite;
+    transform-origin: 300px 760px;
+}
+
+#headMotion {
+    transform-origin: 300px 420px;
+    transition: transform .35s ease-out;
+}
+
+#headFloat {
+    transform-origin: 300px 415px;
+    animation: headFloat 5s ease-in-out infinite;
+}
+
+#hairBack {
+    transform-origin: 300px 160px;
+    animation: hairBack 5.5s ease-in-out infinite;
+}
+
+#frontLeft {
+    transform-origin: 190px 170px;
+    animation: windLeft 4s ease-in-out infinite;
+}
+
+#frontRight {
+    transform-origin: 410px 160px;
+    animation: windRight 4.7s ease-in-out infinite;
+}
+
+#bangs {
+    transform-origin: 300px 110px;
+    animation: bangs 4.3s ease-in-out infinite;
+}
+
+#ribbon {
+    transform-origin: 300px 550px;
+    animation: ribbon 3.8s ease-in-out infinite;
+}
+
+#blush {
+    opacity: .55;
+    transition: opacity .6s;
+}
+
+#smile {
+    opacity: 0;
+    transition: opacity .4s;
+}
+
+#normalMouth {
+    transition: opacity .4s;
+}
+
+.happy #smile {
+    opacity: 1;
+}
+
+.happy #normalMouth {
+    opacity: 0;
+}
+
+.happy #blush {
+    opacity: 1;
+}
+
+#eyes {
+    transform-origin: 300px 302px;
+}
+
+#eyes.blink {
+    animation: blink .19s ease-in-out;
+}
+
+#closedEyes {
+    opacity: 0;
+}
+
+#eyes.blink + #closedEyes {
+    animation: closed .19s ease-in-out;
+}
+
+#logo {
+    position: fixed;
+    top: 30px;
+    left: 35px;
+    z-index: 8;
+    color: white;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    text-shadow: 0 2px 12px #49326460;
+}
+
+#logo span {
+    color: #ff397f;
+}
+
+#logo small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 5px;
+    margin-top: 4px;
+}
+
+#controls {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    display: flex;
+    gap: 12px;
+    z-index: 9;
+}
+
+button {
+    border: 1px solid #ffffff65;
+    background: #27204780;
+    backdrop-filter: blur(16px);
+    color: white;
+    border-radius: 50%;
+    width: 52px;
+    height: 52px;
+    font-size: 23px;
+    cursor: pointer;
+    transition: .25s;
+    font-family: inherit;
+}
+
+button:hover {
+    background: #e63c86;
+    transform: translateY(-4px);
+}
+
+button:active {
+    transform: scale(.92);
+}
+
+#dialog {
+    position: fixed;
+    bottom: max(32px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(650px, 90vw);
+    padding: 22px 25px;
+    background: linear-gradient(
+        130deg,
+        #231d42df,
+        #503261d9
+    );
+    backdrop-filter: blur(20px);
+    border: 1px solid #ffffff55;
+    border-radius: 24px;
+    z-index: 8;
+    color: white;
+    box-shadow: 0 10px 45px #31193735;
+}
+
+#name {
+    color: #ff9acb;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 9px;
+}
+
+#text {
+    font-size: 18px;
+    line-height: 1.5;
+    min-height: 54px;
+    padding-right: 48px;
+}
+
+#next {
+    position: absolute;
+    right: 18px;
+    bottom: 20px;
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+    background: #e62d7e;
+}
+
+#hint {
+    position: fixed;
+    left: 30px;
+    bottom: 30px;
+    color: white;
+    font-size: 13px;
+    z-index: 6;
+    text-shadow: 0 1px 5px #302345;
+    line-height: 1.8;
+}
+
+.heart {
+    position: fixed;
+    z-index: 10;
+    font-size: 30px;
+    pointer-events: none;
+    animation: heartUp 1.6s forwards ease-out;
+}
+
+@keyframes heartUp {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scale(.4);
+    }
+    20% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), -170px)
+                   scale(1.5) rotate(20deg);
+    }
+}
+
+@keyframes breathe {
+    0%,100% {
+        transform: scaleY(1);
+    }
+    50% {
+        transform: scaleY(1.012);
+    }
+}
+
+@keyframes headFloat {
+    0%,100% {
+        transform: translateY(0) rotate(-.4deg);
+    }
+    50% {
+        transform: translateY(-5px) rotate(.6deg);
+    }
+}
+
+@keyframes hairBack {
+    0%,100% {
+        transform: rotate(-1deg);
+    }
+    50% {
+        transform: rotate(2deg);
+    }
+}
+
+@keyframes windLeft {
+    0%,100% {
+        transform: rotate(-1deg);
+    }
+    50% {
+        transform: rotate(3deg);
+    }
+}
+
+@keyframes windRight {
+    0%,100% {
+        transform: rotate(1deg);
+    }
+    50% {
+        transform: rotate(-3deg);
+    }
+}
+
+@keyframes bangs {
+    0%,100% {
+        transform: rotate(-.5deg);
+    }
+    50% {
+        transform: rotate(1deg);
+    }
+}
+
+@keyframes blink {
+    0%,100% {
+        transform: scaleY(1);
+    }
+    45%,55% {
+        transform: scaleY(.035);
+    }
+}
+
+@keyframes closed {
+    0%,30%,70%,100% {
+        opacity: 0;
+    }
+    45%,55% {
+        opacity: 1;
+    }
+}
+
+@keyframes ribbon {
+    0%,100% {
+        transform: rotate(-1deg);
+    }
+    50% {
+        transform: rotate(1.5deg);
+    }
+}
+
+@media(max-width:900px) {
+    #hint {
+        display: none;
+    }
+}
+
+@media(max-width:600px) {
+    #logo {
+        font-size: 24px;
+        top: 20px;
+        left: 16px;
+    }
+
+    #controls {
+        top: 15px;
+        right: 12px;
+        gap: 7px;
+    }
+
+    button {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+    }
+
+    #character {
+        width: 115vw;
+        max-width: 78dvh;
+        height: 86dvh;
+        bottom: 2%;
+    }
+
+    #dialog {
+        padding: 17px 20px;
+        bottom: 18px;
+    }
+
+    #text {
+        font-size: 16px;
+        min-height: 48px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="background"></canvas>
+
+<div id="logo">
+    mingle<span>.</span>
+    <small>ANIME</small>
+</div>
+
+<div id="controls">
+    <button id="theme" aria-label="Сменить время суток">🌙</button>
+    <button id="flowers" aria-label="Лепестки сакуры">🌸</button>
+    <button id="love" aria-label="Улыбнуться">❤️</button>
+</div>
+
+<div id="character"
+     role="button"
+     tabindex="0"
+     aria-label="Поговорить с Алиной">
+
+<svg viewBox="0 0 600 760"
+     xmlns="http://www.w3.org/2000/svg">
+
+<defs>
+
+<!-- Кожа -->
+
+<linearGradient id="skin" x1="0" y1="0" x2=".2" y2="1">
+    <stop offset="0%" stop-color="#f7cfcc"/>
+    <stop offset="48%" stop-color="#ffe7da"/>
+    <stop offset="100%" stop-color="#ffded1"/>
+</linearGradient>
+
+<linearGradient id="neckSkin" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#d9919c"/>
+    <stop offset="70%" stop-color="#f9c8bf"/>
+    <stop offset="100%" stop-color="#ffe0d3"/>
+</linearGradient>
+
+<!-- Волосы -->
+
+<linearGradient id="hair" x1=".1" y1="0" x2=".7" y2="1">
+    <stop offset="0%" stop-color="#553453"/>
+    <stop offset="32%" stop-color="#38233e"/>
+    <stop offset="72%" stop-color="#4b2c4d"/>
+    <stop offset="100%" stop-color="#8b5173"/>
+</linearGradient>
+
+<linearGradient id="hairLight" x1=".1" y1="0" x2=".9" y2="1">
+    <stop offset="0%" stop-color="#895776"/>
+    <stop offset="50%" stop-color="#4c2c4b"/>
+    <stop offset="100%" stop-color="#b36c92"/>
+</linearGradient>
+
+<linearGradient id="hairShadow">
+    <stop offset="0%" stop-color="#2b1b36"/>
+    <stop offset="100%" stop-color="#50314f"/>
+</linearGradient>
+
+<!-- Радужная оболочка -->
+
+<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#122d43"/>
+    <stop offset="35%" stop-color="#16536b"/>
+    <stop offset="70%" stop-color="#269c9f"/>
+    <stop offset="100%" stop-color="#91efcc"/>
+</linearGradient>
+
+<radialGradient id="blushGradient">
+    <stop offset="0%" stop-color="#f5899e" stop-opacity=".9"/>
+    <stop offset="100%" stop-color="#f5899e" stop-opacity="0"/>
+</radialGradient>
+
+<!-- Одежда -->
+
+<linearGradient id="shirt" x1="0" y1="0" x2=".7" y2="1">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="100%" stop-color="#d9d9f5"/>
+</linearGradient>
+
+<linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#45476e"/>
+    <stop offset="100%" stop-color="#24283f"/>
+</linearGradient>
+
+<linearGradient id="pinkRibbon" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ff78af"/>
+    <stop offset="50%" stop-color="#e13779"/>
+    <stop offset="100%" stop-color="#a51c54"/>
+</linearGradient>
+
+<clipPath id="leftEyeClip">
+    <path d="
+        M190 293
+        Q224 264 264 288
+        Q271 310 254 326
+        Q216 341 193 315 Z"/>
+</clipPath>
+
+<clipPath id="rightEyeClip">
+    <path d="
+        M410 293
+        Q376 264 336 288
+        Q329 310 346 326
+        Q384 341 407 315 Z"/>
+</clipPath>
+
+<!-- Детализированная радужка -->
+
+<g id="irisDesign">
+
+    <ellipse rx="25" ry="31"
+             fill="url(#iris)"
+             stroke="#25334b"
+             stroke-width="2.5"/>
+
+    <ellipse cy="-3" rx="12" ry="22"
+             fill="#13283d"/>
+
+    <ellipse cy="-5" rx="7" ry="15"
+             fill="#10182d"/>
+
+    <path d="M-18 13 Q0 32 18 13"
+          fill="none"
+          stroke="#9af4d4"
+          stroke-width="3"
+          opacity=".8"/>
+
+    <path d="M-13 11 L-16 18
+             M-6 15 L-8 23
+             M1 16 L1 24
+             M8 15 L10 22
+             M14 11 L17 17"
+          stroke="#c7ffe9"
+          stroke-width="1.4"
+          opacity=".7"/>
+
+    <ellipse cx="-8" cy="-13" rx="8" ry="9"
+             fill="#ffffff"/>
+
+    <ellipse cx="10" cy="7" rx="4" ry="4"
+             fill="#ffffff"
+             opacity=".95"/>
+
+    <circle cx="-2" cy="19" r="2.5"
+            fill="#e9fff6"/>
+
+    <path d="M14 -16 L16 -11 L21 -9
+             L16 -7 L14 -2 L12 -7
+             L7 -9 L12 -11 Z"
+          fill="white"
+          opacity=".9"/>
+
+</g>
+
+</defs>
+
+<!-- ЗАДНЯЯ ЧАСТЬ ВОЛОС -->
+
+<g id="hairBack">
+
+<path d="
+M299 58
+C165 38 91 157 102 301
+C107 415 53 516 82 654
+Q92 720 48 765
+C139 741 177 708 180 643
+Q185 718 153 760
+C252 756 316 723 350 642
+Q359 713 329 760
+C423 742 477 687 463 601
+Q500 718 551 753
+C526 691 555 581 511 455
+C480 351 538 204 446 114
+Q392 51 299 58 Z"
+fill="url(#hairShadow)"
+stroke="#2d1932"
+stroke-width="3"/>
+
+<path d="
+M145 192
+C78 390 154 488 94 694
+Q172 633 168 497
+C134 354 202 273 145 192"
+fill="url(#hairLight)"/>
+
+<path d="
+M449 172
+C499 326 450 426 506 639
+Q455 599 434 518
+C389 393 448 243 449 172"
+fill="url(#hairLight)"/>
+
+<path d="
+M128 325 Q91 532 122 644
+M476 308 Q499 460 483 574"
+fill="none"
+stroke="#ad658c"
+stroke-width="3"
+opacity=".55"/>
+
+</g>
+
+<!-- ТЕЛО И ОДЕЖДА -->
+
+<g id="bodyGroup">
+
+<path d="
+M255 385
+L250 463
+Q238 479 186 503
+L299 613
+L416 503
+Q359 482 350 463
+L345 385 Z"
+fill="url(#neckSkin)"
+stroke="#cf8d91"
+stroke-width="2"/>
+
+<path d="
+M252 410
+Q300 461 348 410
+L350 453
+Q299 482 250 451 Z"
+fill="#d5919b"
+opacity=".55"/>
+
+<path d="
+M221 478
+L300 531
+L379 478
+Q472 497 500 552
+L554 770
+L46 770
+L100 552
+Q130 497 221 478 Z"
+fill="url(#jacket)"
+stroke="#29243e"
+stroke-width="3"/>
+
+<path d="
+M218 477
+Q260 492 300 520
+Q342 492 382 477
+L356 760
+L244 760 Z"
+fill="url(#shirt)"/>
+
+<path d="
+M245 455
+L300 520
+L246 562
+L194 490 Z"
+fill="#faf8ff"
+stroke="#bcbdd7"
+stroke-width="2"/>
+
+<path d="
+M355 455
+L300 520
+L354 562
+L406 490 Z"
+fill="#faf8ff"
+stroke="#bcbdd7"
+stroke-width="2"/>
+
+<path d="
+M193 484
+L156 540
+L203 557
+L175 588
+L270 760
+L239 560 Z"
+fill="#52557f"
+stroke="#30314e"
+stroke-width="2"/>
+
+<path d="
+M407 484
+L444 540
+L397 557
+L425 588
+L330 760
+L361 560 Z"
+fill="#52557f"
+stroke="#30314e"
+stroke-width="2"/>
+
+<path d="
+M133 537
+Q169 584 151 746
+M467 537
+Q431 584 449 746"
+fill="none"
+stroke="#8586ab"
+stroke-width="3"
+opacity=".4"/>
+
+<!-- Бант -->
+
+<g id="ribbon">
+
+<path d="
+M299 536
+Q244 496 214 511
+Q194 542 222 578
+Q254 580 299 550 Z"
+fill="url(#pinkRibbon)"
+stroke="#a62358"
+stroke-width="2"/>
+
+<path d="
+M301 536
+Q356 496 386 511
+Q406 542 378 578
+Q346 580 301 550 Z"
+fill="url(#pinkRibbon)"
+stroke="#a62358"
+stroke-width="2"/>
+
+<path d="
+M288 548 L253 643
+L283 631 L296 652
+L306 555 Z"
+fill="#c32666"
+stroke="#a62358"
+stroke-width="2"/>
+
+<path d="
+M312 548 L347 643
+L317 631 L304 652
+L294 555 Z"
+fill="#de3576"
+stroke="#a62358"
+stroke-width="2"/>
+
+<path d="M282 537 Q245 524 224 532
+         M318 537 Q355 524 376 532"
+fill="none"
+stroke="#ffa1c3"
+stroke-width="3"/>
+
+<rect x="282" y="525"
+      width="36" height="37"
+      rx="11"
+      fill="#ed4286"
+      stroke="#aa215c"
+      stroke-width="2"/>
+
+</g>
+
+<!-- Значок -->
+
+<circle cx="407" cy="617" r="16"
+        fill="#ed347e"
+        stroke="#ffc2de"
+        stroke-width="3"/>
+
+<text x="407" y="623"
+      text-anchor="middle"
+      font-size="18"
+      font-weight="bold"
+      fill="white">m</text>
+
+</g>
+
+<!-- ГОЛОВА -->
+
+<g id="headMotion">
+<g id="headFloat">
+
+<!-- Уши -->
+
+<ellipse cx="148" cy="315"
+         rx="24" ry="40"
+         fill="#f4bfb6"
+         stroke="#cf8c91"
+         stroke-width="2"/>
+
+<ellipse cx="452" cy="315"
+         rx="24" ry="40"
+         fill="#f4bfb6"
+         stroke="#cf8c91"
+         stroke-width="2"/>
+
+<!-- Лицо -->
+
+<path d="
+M149 234
+C143 297 154 349 184 379
+Q238 427 284 443
+Q300 449 316 443
+Q362 427 416 379
+C446 349 457 297 451 234
+Q441 122 300 111
+Q159 122 149 234 Z"
+fill="url(#skin)"
+stroke="#bd7985"
+stroke-width="2.5"/>
+
+<!-- Тени под волосами -->
+
+<path d="
+M154 260
+Q195 219 234 225
+Q274 204 293 170
+Q292 219 323 245
+Q382 226 427 258
+L450 274
+Q453 159 375 131
+L231 130
+Q154 157 154 260"
+fill="#e7a6ac"
+opacity=".45"/>
+
+<!-- Румянец -->
+
+<g id="blush">
+
+<ellipse cx="201" cy="346"
+         rx="55" ry="26"
+         fill="url(#blushGradient)"/>
+
+<ellipse cx="399" cy="346"
+         rx="55" ry="26"
+         fill="url(#blushGradient)"/>
+
+<path d="
+M183 347 L190 338
+M194 350 L201 341
+M205 351 L212 342
+M388 342 L395 351
+M399 341 L406 350
+M410 338 L417 347"
+stroke="#e88d9e"
+stroke-width="1.8"
+stroke-linecap="round"/>
+
+</g>
+
+<!-- Брови -->
+
+<path d="M186 260 Q222 240 259 260"
+      fill="none"
+      stroke="#673c4c"
+      stroke-width="4"
+      stroke-linecap="round"/>
+
+<path d="M414 260 Q378 240 341 260"
+      fill="none"
+      stroke="#673c4c"
+      stroke-width="4"
+      stroke-linecap="round"/>
+
+<!-- Глаза -->
+
+<g id="eyes">
+
+<path d="
+M190 293
+Q224 264 264 288
+Q271 310 254 326
+Q216 341 193 315 Z"
+fill="#fffafa"/>
+
+<path d="
+M410 293
+Q376 264 336 288
+Q329 310 346 326
+Q384 341 407 315 Z"
+fill="#fffafa"/>
+
+<g clip-path="url(#leftEyeClip)">
+    <g id="leftIris">
+        <use href="#irisDesign"
+             transform="translate(230 302)"/>
+    </g>
+</g>
+
+<g clip-path="url(#rightEyeClip)">
+    <g id="rightIris">
+        <use href="#irisDesign"
+             transform="translate(370 302)"/>
+    </g>
+</g>
+
+<!-- Верхние ресницы -->
+
+<path d="
+M179 283
+Q189 290 197 284
+Q230 261 266 286
+Q253 271 225 271
+Q204 272 192 280
+L181 273
+L187 284 Z"
+fill="#322037"/>
+
+<path d="
+M421 283
+Q411 290 403 284
+Q370 261 334 286
+Q347 271 375 271
+Q396 272 408 280
+L419 273
+L413 284 Z"
+fill="#322037"/>
+
+<path d="
+M188 294 Q222 263 264 288
+M412 294 Q378 263 336 288"
+fill="none"
+stroke="#301e36"
+stroke-width="6"
+stroke-linecap="round"/>
+
+<path d="
+M193 294 L180 290
+M199 285 L189 272
+M407 294 L420 290
+M401 285 L411 272"
+fill="none"
+stroke="#322037"
+stroke-width="3"
+stroke-linecap="round"/>
+
+<!-- Нижние ресницы -->
+
+<path d="
+M193 315 Q207 336 234 332
+M407 315 Q393 336 366 332"
+fill="none"
+stroke="#8d5767"
+stroke-width="2"
+stroke-linecap="round"/>
+
+</g>
+
+<g id="closedEyes">
+
+<path d="
+M190 304 Q225 321 263 303
+M337 303 Q375 321 410 304"
+fill="none"
+stroke="#392038"
+stroke-width="5"
+stroke-linecap="round"/>
+
+</g>
+
+<!-- Нос -->
+
+<path d="
+M301 330
+Q296 343 303 346"
+fill="none"
+stroke="#d88f90"
+stroke-width="2"
+stroke-linecap="round"/>
+
+<ellipse cx="304" cy="337"
+         rx="2" ry="5"
+         fill="#ffffff"
+         opacity=".7"/>
+
+<!-- Рот -->
+
+<g id="normalMouth">
+
+<path d="M281 379 Q300 388 319 379"
+      fill="none"
+      stroke="#a85d73"
+      stroke-width="2.6"
+      stroke-linecap="round"/>
+
+<path d="M292 390 Q300 393 308 390"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="2"
+      opacity=".8"/>
+
+</g>
+
+<g id="smile">
+
+<path d="
+M271 374
+Q300 387 329 374
+Q323 402 300 403
+Q277 402 271 374 Z"
+fill="#a94e6a"
+stroke="#9a4c61"
+stroke-width="2"/>
+
+<path d="
+M275 377
+Q300 386 325 377
+Q320 385 300 386
+Q280 385 275 377"
+fill="#ffffff"/>
+
+<path d="
+M284 396
+Q300 383 316 396
+Q300 406 284 396"
+fill="#ff97ac"/>
+
+</g>
+
+<!-- Верхняя часть волос -->
+
+<path d="
+M137 303
+C88 194 131 90 219 65
+Q272 39 311 60
+Q360 43 420 91
+C484 140 496 241 451 302
+L423 220
+Q384 137 300 133
+Q211 137 168 230 Z"
+fill="url(#hair)"
+stroke="#2d1a32"
+stroke-width="3"/>
+
+<!-- Чёлка -->
+
+<g id="bangs">
+
+<path d="
+M305 90
+Q181 61 149 219
+Q176 259 174 277
+Q226 245 247 174
+Q243 227 212 263
+Q279 235 296 155
+Q292 220 319 247
+Q342 235 355 191
+Q365 223 399 248
+Q383 210 388 174
+Q420 241 455 263
+Q479 130 362 83
+Q329 70 305 90 Z"
+fill="url(#hair)"
+stroke="#362039"
+stroke-width="2.5"/>
+
+<path d="
+M184 196
+Q209 102 281 100
+Q230 116 206 184 Z"
+fill="#a26583"
+opacity=".54"/>
+
+<path d="
+M302 101
+Q305 175 315 202
+Q328 151 316 111 Z"
+fill="#93607d"
+opacity=".56"/>
+
+<path d="
+M332 100
+Q390 116 416 188
+L386 157
+Q359 118 332 100"
+fill="#b77596"
+opacity=".5"/>
+
+<path d="
+M161 184 Q190 143 226 133
+M231 126 Q263 110 284 117
+M321 119 Q347 113 372 136
+M388 144 Q422 169 434 203"
+fill="none"
+stroke="#cf8eb0"
+stroke-width="6"
+stroke-linecap="round"
+opacity=".3"/>
+
+<path d="
+M279 87 Q290 164 244 227
+M340 92 Q327 172 322 221
+M369 130 Q395 184 443 228"
+fill="none"
+stroke="#2e1d36"
+stroke-width="2"
+opacity=".7"/>
+
+</g>
+
+<!-- Передние пряди -->
+
+<g id="frontLeft">
+
+<path d="
+M171 154
+C114 202 122 321 142 400
+C169 501 114 565 171 649
+Q113 626 108 534
+C103 470 143 409 117 320
+Q91 185 171 154 Z"
+fill="url(#hair)"
+stroke="#2b1830"
+stroke-width="2"/>
+
+<path d="
+M170 193
+C136 282 178 323 166 399
+Q199 504 163 583
+Q206 552 205 475
+C211 408 168 345 174 278
+Q188 227 170 193 Z"
+fill="url(#hairLight)"
+stroke="#372１３d"
+stroke-width="2"/>
+
+<path d="
+M145 226 Q123 287 153 369
+Q181 452 151 525"
+fill="none"
+stroke="#cd85a5"
+stroke-width="3"
+opacity=".55"/>
+
+</g>
+
+<g id="frontRight">
+
+<path d="
+M427 155
+C488 222 450 328 465 412
+C486 497 536 563 443 673
+Q478 601 438 531
+C398 456 462 375 433 300
+Q405 235 427 155 Z"
+fill="url(#hair)"
+stroke="#321c35"
+stroke-width="2"/>
+
+<path d="
+M433 188
+Q392 249 427 333
+C440 409 385 448 407 539
+Q411 564 433 598
+Q422 536 453 468
+C473 395 421 340 441 277
+Q452 219 433 188 Z"
+fill="url(#hairLight)"
+stroke="#37213d"
+stroke-width="2"/>
+
+<path d="
+M451 224
+Q474 306 448 372
+Q428 435 458 511
+Q481 566 459 611"
+fill="none"
+stroke="#c988ad"
+stroke-width="3"
+opacity=".5"/>
+
+</g>
+
+<!-- Украшение в волосах -->
+
+<g transform="translate(427 210) rotate(22)">
+
+<path d="M-17 4 L14 4"
+      stroke="#f8cf76"
+      stroke-width="5"
+      stroke-linecap="round"/>
+
+<g fill="#ffb4d4"
+   stroke="#e66d9e"
+   stroke-width="1.4">
+
+<ellipse cy="-11" rx="7" ry="12"/>
+<ellipse cy="-11" rx="7" ry="12"
+         transform="rotate(72)"/>
+<ellipse cy="-11" rx="7" ry="12"
+         transform="rotate(144)"/>
+<ellipse cy="-11" rx="7" ry="12"
+         transform="rotate(216)"/>
+<ellipse cy="-11" rx="7" ry="12"
+         transform="rotate(288)"/>
+
+</g>
+
+<circle r="5" fill="#ffe099"/>
+
+</g>
+
+</g>
+</g>
+
+</svg>
+
+</div>
+
+<canvas id="petals"></canvas>
+
+<div id="hint">
+    Двигай мышкой — Алина следит за курсором.<br>
+    Нажми на неё — она улыбнётся.
+</div>
+
+<div id="dialog">
+    <div id="name">🌸 Алина</div>
+    <div id="text" aria-live="polite"></div>
+    <button id="next" aria-label="Следующая реплика">➜</button>
+</div>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const background = $("background");
+const petalsCanvas = $("petals");
+
+const ctx = background.getContext("2d");
+const particles = petalsCanvas.getContext("2d");
+
+const character = $("character");
+
+const reducedMotion = matchMedia(
+    "(prefers-reduced-motion: reduce)"
+).matches;
+
+let W;
+let H;
+let dpr;
+
+let night = false;
+let nightProgress = 0;
+let petalsEnabled = true;
+
+let targetX = 0;
+let targetY = 0;
+let eyeX = 0;
+let eyeY = 0;
+
+let stars = [];
+let buildings = [];
+let petals = [];
+let clouds = [];
+let blossoms = [];
+
+let happyTimeout;
+let textTimer;
+let currentLine = 0;
+
+function random(min,max) {
+    return min + Math.random()*(max-min);
+}
+
+function resize() {
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    dpr = Math.min(devicePixelRatio,2);
+
+    for(const canvas of [background,petalsCanvas]) {
+        canvas.width = W*dpr;
+        canvas.height = H*dpr;
+    }
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    particles.setTransform(dpr,0,0,dpr,0,0);
+
+    stars = Array.from({length:120},()=>({
+        x:Math.random()*W,
+        y:Math.random()*H*.65,
+        r:random(.5,1.7),
+        phase:random(0,Math.PI*2)
+    }));
+
+    buildings = [];
+
+    for(let layer=0;layer<3;layer++) {
+
+        let x=-20;
+
+        while(x<W+100) {
+
+            const width=random(40,100)*(1+layer*.3);
+            const height=random(H*.1,H*.36);
+
+            const windows=[];
+
+            for(let a=9;a<width-8;a+=14) {
+                for(let b=12;b<height-8;b+=20) {
+
+                    if(Math.random()>.35) {
+                        windows.push({
+                            x:a,
+                            y:b,
+                            lit:Math.random()>.5
+                        });
+                    }
+                }
+            }
+
+            buildings.push({
+                x,
+                width,
+                height,
+                layer,
+                windows
+            });
+
+            x+=width+random(3,11);
+        }
+    }
+
+    clouds=Array.from({length:10},()=>({
+        x:Math.random()*W,
+        y:random(20,H*.4),
+        size:random(40,100),
+        speed:random(2,8)
+    }));
+
+    petals=Array.from({
+        length:W<600?45:90
+    },()=>newPetal(true));
+
+    blossoms=Array.from({length:180},()=>{
+
+        const side=Math.random()>.5;
+
+        return {
+            x:side
+                ?W-random(0,W*.26)
+                :random(0,W*.26),
+            y:random(-25,H*.23),
+            r:random(2,7),
+            color:Math.random()>.5
+                ?"#ffd5e6"
+                :"#fbaacc"
+        };
+    });
+}
+
+function newPetal(initial=false) {
+    return {
+        x:random(-W*.2,W*1.1),
+        y:initial?random(-H,H):-20,
+        size:random(3,10),
+        speed:random(20,65),
+        drift:random(10,40),
+        phase:random(0,Math.PI*2),
+        rotation:random(0,Math.PI*2),
+        spin:random(.5,2.8),
+        opacity:random(.45,1)
+    };
+}
+
+function mix(a,b,t) {
+    return a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+}
+
+function rgb(a) {
+    return `rgb(${a[0]},${a[1]},${a[2]})`;
+}
+
+function drawBackground(t,dt) {
+
+    const target=night?1:0;
+
+    nightProgress+=
+        (target-nightProgress)*Math.min(1,dt*2.3);
+
+    const n=nightProgress;
+
+    const sky=ctx.createLinearGradient(0,0,0,H);
+
+    sky.addColorStop(
+        0,
+        rgb(mix([117,174,238],[14,19,53],n))
+    );
+
+    sky.addColorStop(
+        .48,
+        rgb(mix([247,177,212],[65,51,115],n))
+    );
+
+    sky.addColorStop(
+        1,
+        rgb(mix([255,223,170],[162,81,143],n))
+    );
+
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,0,W,H);
+
+    // Звёзды
+
+    for(const star of stars) {
+
+        ctx.globalAlpha=
+            n*(.5+.5*Math.sin(t*1.8+star.phase));
+
+        ctx.fillStyle="#fff9dc";
+
+        ctx.beginPath();
+        ctx.arc(star.x,star.y,star.r,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    ctx.globalAlpha=1;
+
+    // Солнце или луна
+
+    const sx=W*.74;
+    const sy=H*(.29-n*.1);
+
+    const radius=Math.min(W,H)*.073;
+
+    const glow=ctx.createRadialGradient(
+        sx,sy,0,sx,sy,radius*3.3
+    );
+
+    glow.addColorStop(0,"rgba(255,245,209,.7)");
+    glow.addColorStop(1,"rgba(255,210,204,0)");
+
+    ctx.fillStyle=glow;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.fillStyle=rgb(
+        mix([255,243,203],[232,237,255],n)
+    );
+
+    ctx.beginPath();
+    ctx.arc(sx,sy,radius,0,Math.PI*2);
+    ctx.fill();
+
+    // Облака
+
+    for(const cloud of clouds) {
+
+        cloud.x+=cloud.speed*dt;
+
+        if(cloud.x>W+200) cloud.x=-200;
+
+        ctx.globalAlpha=.28-n*.17;
+        ctx.fillStyle="#ffffff";
+
+        for(let i=0;i<5;i++) {
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                cloud.x+i*cloud.size*.42,
+                cloud.y+Math.sin(i*2)*12,
+                cloud.size*.65,
+                cloud.size*.25,
+                0,0,Math.PI*2
+            );
+
+            ctx.fill();
+        }
+    }
+
+    ctx.globalAlpha=1;
+
+    // Дальние горы
+
+    for(let layer=0;layer<2;layer++) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(0,H);
+
+        for(let x=0;x<=W+10;x+=10) {
+
+            const y=H*(.48+layer*.09)
+                +Math.sin(x*.009+layer)*38
+                +Math.sin(x*.026)*14;
+
+            ctx.lineTo(x,y);
+        }
+
+        ctx.lineTo(W,H);
+        ctx.closePath();
+
+        ctx.fillStyle=layer===0
+            ?rgb(mix([181,149,195],[46,42,88],n))
+            :rgb(mix([144,131,178],[37,35,72],n));
+
+        ctx.fill();
+    }
+
+    // Город
+
+    for(const b of buildings) {
+
+        const palette=[
+            [168,149,189],
+            [132,119,161],
+            [91,86,132]
+        ];
+
+        const nightPalette=[
+            [53,47,89],
+            [37,34,73],
+            [22,25,53]
+        ];
+
+        const base=H*(.79+b.layer*.105);
+        const top=base-b.height;
+
+        ctx.fillStyle=rgb(
+            mix(
+                palette[b.layer],
+                nightPalette[b.layer],
+                n
+            )
+        );
+
+        ctx.fillRect(b.x,top,b.width,b.height+100);
+
+        ctx.fillRect(
+            b.x+b.width*.25,
+            top-10,
+            b.width*.38,
+            12
+        );
+
+        for(const win of b.windows) {
+
+            ctx.fillStyle=win.lit
+                ?rgb(mix([214,183,211],[255,208,130],n))
+                :rgb(mix([157,148,184],[60,66,112],n));
+
+            ctx.fillRect(
+                b.x+win.x,
+                top+win.y,
+                5,9
+            );
+        }
+    }
+
+    // Перила балкона
+
+    ctx.fillStyle=rgb(
+        mix([96,75,113],[30,26,52],n)
+    );
+
+    ctx.fillRect(0,H*.78,W,12);
+
+    for(let x=0;x<W;x+=65) {
+        ctx.fillRect(x,H*.78,7,H*.3);
+    }
+
+    // Ветви сакуры
+
+    ctx.strokeStyle=rgb(
+        mix([92,54,79],[44,28,56],n)
+    );
+
+    ctx.lineWidth=10;
+    ctx.lineCap="round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(
+        W*.08,H*.13,W*.24,H*.05
+    );
+
+    ctx.moveTo(W,0);
+    ctx.quadraticCurveTo(
+        W*.91,H*.14,W*.77,H*.07
+    );
+
+    ctx.stroke();
+
+    // Соцветия
+
+    for(const flower of blossoms) {
+
+        ctx.globalAlpha=.78-n*.35;
+
+        ctx.fillStyle=flower.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            flower.x+Math.sin(t*.7+flower.y)*2,
+            flower.y,
+            flower.r,
+            0,Math.PI*2
+        );
+
+        ctx.fill();
+    }
+
+    ctx.globalAlpha=1;
+}
+
+function drawPetals(t,dt) {
+
+    particles.clearRect(0,0,W,H);
+
+    if(!petalsEnabled) return;
+
+    for(let i=0;i<petals.length;i++) {
+
+        const p=petals[i];
+
+        p.y+=p.speed*dt;
+
+        p.x+=(
+            p.drift+
+            Math.sin(t*1.7+p.phase)*28
+        )*dt;
+
+        p.rotation+=p.spin*dt;
+
+        if(p.y>H+20||p.x>W+50) {
+            petals[i]=newPetal();
+            continue;
+        }
+
+        particles.save();
+
+        particles.translate(p.x,p.y);
+        particles.rotate(p.rotation);
+
+        particles.scale(
+            1,
+            .35+.65*Math.abs(Math.cos(t+p.phase))
+        );
+
+        particles.globalAlpha=p.opacity;
+
+        const r=p.size;
+
+        particles.fillStyle=
+            i%3===0?"#ffc0d9":
+            i%3===1?"#fff1f6":"#ff9bc9";
+
+        particles.beginPath();
+
+        particles.moveTo(0,-r);
+
+        particles.bezierCurveTo(
+            r,-r*1.3,
+            r*1.2,r*.3,
+            0,r
+        );
+
+        particles.bezierCurveTo(
+            -r*1.1,r*.4,
+            -r,-r,
+            0,-r
+        );
+
+        particles.fill();
+
+        particles.restore();
+    }
+}
+
+// ГЛАЗА
+
+function lookAt(x,y) {
+
+    const rect=character.getBoundingClientRect();
+
+    const centerX=rect.left+rect.width*.5;
+    const centerY=rect.top+rect.height*.4;
+
+    targetX=Math.max(
+        -1,
+        Math.min(1,(x-centerX)/(W*.38))
+    );
+
+    targetY=Math.max(
+        -1,
+        Math.min(1,(y-centerY)/(H*.4))
+    );
+}
+
+window.addEventListener("pointermove",e=>{
+    lookAt(e.clientX,e.clientY);
+});
+
+window.addEventListener("pointerdown",e=>{
+    lookAt(e.clientX,e.clientY);
+});
+
+document.addEventListener("mouseleave",()=>{
+    targetX=0;
+    targetY=0;
+});
+
+function updateEyes(dt) {
+
+    eyeX+=(targetX-eyeX)*Math.min(1,dt*7);
+    eyeY+=(targetY-eyeY)*Math.min(1,dt*7);
+
+    const eyeTransform=
+        `translate(${eyeX*8} ${eyeY*5})`;
+
+    $("leftIris").setAttribute(
+        "transform",eyeTransform
+    );
+
+    $("rightIris").setAttribute(
+        "transform",eyeTransform
+    );
+
+    if(!reducedMotion) {
+
+        $("headMotion").style.transform=
+            `rotate(${eyeX*3.2}deg)
+             translate(${eyeX*5}px,${eyeY*3}px)`;
+    }
+}
+
+// МОРГАНИЕ
+
+function blink() {
+
+    if(!reducedMotion) {
+
+        $("eyes").classList.add("blink");
+
+        setTimeout(()=>{
+            $("eyes").classList.remove("blink");
+        },200);
+    }
+
+    setTimeout(blink,random(2300,5800));
+}
+
+setTimeout(blink,1800);
+
+// ДИАЛОГИ
+
+const lines=[
+    "Привет, Рустам! Я Алина. Рада нашей встрече! 🌸",
+    "Ты тоже любишь смотреть на закат?",
+    "Посмотри, как красиво падают лепестки сакуры...",
+    "Интересно, каким однажды станет наш Mingle World?",
+    "Давай когда-нибудь прогуляемся по этому городу.",
+    "Мне нравится, когда ты улыбаешься!",
+    "А ты знаешь, что звёзды особенно красивы ночью?",
+    "Спасибо, что заглянул ко мне. 💗"
+];
+
+function say(text) {
+
+    clearInterval(textTimer);
+
+    $("text").textContent="";
+
+    if(reducedMotion) {
+        $("text").textContent=text;
+        return;
+    }
+
+    const chars=Array.from(text);
+
+    let i=0;
+
+    textTimer=setInterval(()=>{
+
+        $("text").textContent+=chars[i];
+
+        i++;
+
+        if(i>=chars.length) {
+            clearInterval(textTimer);
+        }
+
+    },34);
+}
+
+function nextLine() {
+
+    currentLine=(currentLine+1)%lines.length;
+
+    say(lines[currentLine]);
+}
+
+function heartEffect(x,y) {
+
+    if(reducedMotion) return;
+
+    for(let i=0;i<9;i++) {
+
+        const heart=document.createElement("div");
+
+        heart.className="heart";
+
+        heart.textContent=[
+            "💗","💕","💖","🌸"
+        ][Math.floor(Math.random()*4)];
+
+        heart.style.left=x+random(-55,55)+"px";
+        heart.style.top=y+random(-25,25)+"px";
+
+        heart.style.setProperty(
+            "--dx",
+            random(-90,90)+"px"
+        );
+
+        heart.style.animationDelay=
+            random(0,.35)+"s";
+
+        document.body.appendChild(heart);
+
+        setTimeout(()=>heart.remove(),2100);
+    }
+}
+
+function smile(x=W/2,y=H*.5) {
+
+    character.classList.add("happy");
+
+    clearTimeout(happyTimeout);
+
+    happyTimeout=setTimeout(()=>{
+        character.classList.remove("happy");
+    },2600);
+
+    heartEffect(x,y);
+}
+
+character.addEventListener("click",e=>{
+
+    smile(e.clientX,e.clientY);
+
+    nextLine();
+});
+
+character.addEventListener("keydown",e=>{
+
+    if(e.key==="Enter"||e.key===" ") {
+
+        e.preventDefault();
+
+        smile();
+
+        nextLine();
+    }
+});
+
+$("next").onclick=nextLine;
+
+$("love").onclick=()=>{
+
+    smile();
+
+    say("Ой... как мило! Спасибо, Рустам! 💗");
+};
+
+$("theme").onclick=()=>{
+
+    night=!night;
+
+    document.body.classList.toggle("night",night);
+
+    $("theme").textContent=night?"☀️":"🌙";
+
+    if(reducedMotion) {
+        nightProgress=night?1:0;
+    }
+
+    say(
+        night
+        ?"Посмотри на звёзды... Прекрасная ночь, правда? ✨"
+        :"Какой красивый солнечный день! 🌸"
+    );
+};
+
+$("flowers").onclick=()=>{
+
+    petalsEnabled=!petalsEnabled;
+
+    $("flowers").style.background=petalsEnabled
+        ?"#ed347e"
+        :"#27204780";
+};
+
+// ОСНОВНАЯ АНИМАЦИЯ
+
+let lastTime=performance.now();
+
+function animate(now) {
+
+    const dt=Math.min((now-lastTime)/1000,.05);
+
+    lastTime=now;
+
+    const time=reducedMotion?0:now/1000;
+
+    drawBackground(time,reducedMotion?0:dt);
+
+    drawPetals(time,reducedMotion?0:dt);
+
+    updateEyes(dt);
+
+    requestAnimationFrame(animate);
+}
+
+window.addEventListener("resize",resize);
+
+resize();
+
+say(lines[0]);
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>

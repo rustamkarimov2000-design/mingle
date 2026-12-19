@@ -282,3 +282,35 @@
     --mingle-duration-slow: 0ms;
   }
 }
+
+/* =====================================================================
+   MINGLE 2.0 — этап A3: анимации появления (окна и выпадающие меню).
+   Классы с префиксом .mingle-anim-*, существующие стили не затрагиваются.
+   Длительности берутся из токенов; при «уменьшить движение» они равны 0ms.
+   ===================================================================== */
+@keyframes mingle-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes mingle-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mingle-sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.mingle-anim-pop {
+  animation: mingle-pop-in var(--mingle-duration-fast) var(--mingle-ease-out) both;
+}
+.mingle-anim-modal {
+  animation: mingle-pop-in var(--mingle-duration-normal) var(--mingle-ease-out) both;
+}
+.mingle-anim-backdrop::backdrop {
+  animation: mingle-fade-in var(--mingle-duration-normal) var(--mingle-ease-out) both;
+}
+@media (max-width: 639px) {
+  .mingle-anim-modal {
+    animation-name: mingle-sheet-in;
+  }
+}
