@@ -64,8 +64,8 @@ export interface ShellRoute {
 }
 
 export const SHELL_ROUTES: ShellRoute[] = [
-  // Пример (раскомментируйте, когда страница готова):
-  // { path: "/events" },
+  { path: "/events" },
+  // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 
 export function getShellRoute(pathname: string | null): ShellRoute | null {
