@@ -32,10 +32,10 @@ export function PersonCardSkeleton() {
   );
 }
 
-export function PeopleGridSkeleton({ count = 8 }: { count?: number }) {
+export function PeopleGridSkeleton({ count = 8, label = "Загружаем анкеты…" }: { count?: number; label?: string }) {
   return (
     <div role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Загружаем анкеты…</span>
+      <span className="sr-only">{label}</span>
       <PeopleGrid>
         {Array.from({ length: count }, (_, i) => (
           <PersonCardSkeleton key={i} />
@@ -70,13 +70,13 @@ export function PeopleEmpty({ filtered, onReset }: { filtered: boolean; onReset:
   );
 }
 
-export function PeopleError({ onRetry }: { onRetry: () => void }) {
+export function PeopleError({ onRetry, title = "Не удалось загрузить анкеты" }: { onRetry: () => void; title?: string }) {
   return (
     <Card padding="none" role="alert">
       <EmptyState
         className="py-14"
         icon={<Icon name="alert" size={28} />}
-        title="Не удалось загрузить анкеты"
+        title={title}
         description="Проверьте соединение и попробуйте ещё раз. Если не получится, обновите страницу."
         action={
           <Button leftIcon={<Icon name="refresh" size={18} />} onClick={onRetry}>

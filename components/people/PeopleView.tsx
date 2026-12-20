@@ -8,6 +8,13 @@ import PersonDetailsModal from "./PersonDetailsModal";
 import { PeopleEmpty, PeopleError, PeopleGrid, PeopleGridSkeleton } from "./PeopleStates";
 
 export interface PeopleViewProps<T extends PersonCardData> {
+  /** Заголовок и подзаголовок страницы (по умолчанию «Люди») */
+  title?: string;
+  subtitle?: string;
+  /** Подписи состояний для других страниц (по умолчанию как у «Людей») */
+  errorTitle?: string;
+  loadingLabel?: string;
+  countLabel?: string;
   /** loading — скелетон; error — ошибка загрузки; ready — список или пустое состояние */
   state: "loading" | "error" | "ready";
   filters: PeopleFiltersProps;
@@ -25,8 +32,17 @@ export interface PeopleViewProps<T extends PersonCardData> {
   isOnline: (person: T) => boolean;
   getStatus: (person: T) => RelationStatus;
   isBusy: (person: T) => boolean;
-  onLike: (person: T) => void;
+  /** На странице «Мэтчи» лайк не нужен: все карточки уже со статусом matched */
+  onLike?: (person: T) => void;
   onChat: (person: T) => void;
+  /** Если задан, «Написать» становится ссылкой */
+  getChatHref?: (person: T) => string | undefined;
+  getCaption?: (person: T) => string | undefined;
+  getBadge?: (person: T) => string | undefined;
+  /** Скрыть панель фильтров (например, пока нет ни одного мэтча) */
+  hideFilters?: boolean;
+  /** Своё пустое состояние, когда данных нет совсем (без активных фильтров) */
+  emptyNone?: React.ReactNode;
   /** Меню «Пожаловаться / Заблокировать» для карточки */
   renderMenu?: (person: T) => React.ReactNode;
 }
@@ -36,6 +52,11 @@ export interface PeopleViewProps<T extends PersonCardData> {
  * Её используют и настоящая страница (app/people/page.tsx), и временный Preview.
  */
 export default function PeopleView<T extends PersonCardData>({
+  title = "Люди",
+  subtitle = "Знакомства в Mingle",
+  errorTitle,
+  loadingLabel,
+  countLabel,
   state,
   filters,
   hasActiveFilters,
@@ -50,6 +71,11 @@ export default function PeopleView<T extends PersonCardData>({
   isBusy,
   onLike,
   onChat,
+  getChatHref,
+  getCaption,
+  getBadge,
+  hideFilters = false,
+  emptyNone,
   renderMenu,
 }: PeopleViewProps<T>) {
   // Какая анкета открыта в подробном окне. Это только состояние интерфейса.
@@ -60,22 +86,26 @@ export default function PeopleView<T extends PersonCardData>({
     <div>
       <div className="pb-1 pt-1">
         <h1 className="text-[length:var(--mingle-text-24)] font-extrabold tracking-tight text-[color:var(--mingle-text-primary)] sm:text-[length:var(--mingle-text-32)]">
-          Люди
+          {title}
         </h1>
         <p className="mt-1 text-[length:var(--mingle-text-15)] text-[color:var(--mingle-text-secondary)]">
-          Знакомства в Mingle
+          {subtitle}
         </p>
       </div>
 
-      <PeopleFilters {...filters} loading={state === "loading"} />
+      {!hideFilters && <PeopleFilters {...filters} loading={state === "loading"} countLabel={countLabel} />}
 
       <div className="mt-2">
         {state === "loading" ? (
-          <PeopleGridSkeleton />
+          <PeopleGridSkeleton label={loadingLabel} />
         ) : state === "error" ? (
-          <PeopleError onRetry={onRetry} />
+          <PeopleError onRetry={onRetry} title={errorTitle} />
         ) : people.length === 0 ? (
-          <PeopleEmpty filtered={hasActiveFilters} onReset={onReset} />
+          !hasActiveFilters && emptyNone ? (
+            emptyNone
+          ) : (
+            <PeopleEmpty filtered={hasActiveFilters} onReset={onReset} />
+          )
         ) : (
           <>
             <PeopleGrid>
@@ -87,10 +117,13 @@ export default function PeopleView<T extends PersonCardData>({
                   online={isOnline(person)}
                   status={getStatus(person)}
                   busy={isBusy(person)}
-                  onLike={() => onLike(person)}
+                  onLike={() => onLike?.(person)}
                   onChat={() => onChat(person)}
                   onOpen={() => setOpenId(person.id)}
                   menu={renderMenu?.(person)}
+                  chatHref={getChatHref?.(person)}
+                  caption={getCaption?.(person)}
+                  badge={getBadge?.(person)}
                 />
               ))}
             </PeopleGrid>
@@ -118,9 +151,11 @@ export default function PeopleView<T extends PersonCardData>({
         online={opened ? isOnline(opened) : false}
         status={opened ? getStatus(opened) : "none"}
         busy={opened ? isBusy(opened) : false}
-        onLike={() => opened && onLike(opened)}
+        onLike={() => opened && onLike?.(opened)}
         onChat={() => opened && onChat(opened)}
         onClose={() => setOpenId(null)}
+        chatHref={opened ? getChatHref?.(opened) : undefined}
+        caption={opened ? getCaption?.(opened) : undefined}
       />
     </div>
   );

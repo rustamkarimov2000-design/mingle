@@ -1,409 +1,134 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Sidebar from "@/components/Sidebar";
-import { createClient } from "@/lib/supabase/client";
-import VerifiedBadge from "@/components/VerifiedBadge";
-import ReportBlockMenu from "@/components/ReportBlockMenu";
-import { fetchBlockedUserIds } from "@/lib/blocking";
+import * as React from "react";
+import { ShellFrame } from "@/components/mingle-shell";
+import { Chip } from "@/components/mingle-ui";
+import { PeopleView, type PersonCardData } from "@/components/people";
+import { MatchesEmpty, formatMatchDate, isNewMatch } from "@/components/matches";
 
-interface MatchProfile {
-  matchId: string;
-  userId: string;
-  name: string;
-  is_verified?: boolean;
-  age?: number;
-  city?: string;
-  gender?: string;
-  interests?: string[];
-  avatar_url?: string;
-  avatar?: string;
-  createdAt: string | null;
+/* ВРЕМЕННАЯ страница предпросмотра этапа C2 (удаляется вместе с app/ui-preview).
+   ВСЕ мэтчи ниже, их фото, города и интересы — ДЕМО-ЗАГЛУШКИ интерфейса, не настоящие люди и не данные из базы.
+   Ничего не сохраняется и не отправляется. Шапка и меню настоящие (ваш аккаунт). */
+
+type DemoMatch = PersonCardData & { photo?: string | null; createdAt: string };
+
+function gradientPhoto(a: string, b: string) {
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'>" +
+    "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='" + a + "'/><stop offset='1' stop-color='" + b + "'/></linearGradient></defs>" +
+    "<rect width='400' height='500' fill='url(#g)'/>" +
+    "<text x='200' y='260' font-family='sans-serif' font-size='28' font-weight='700' fill='white' fill-opacity='0.75' text-anchor='middle'>ДЕМО-ФОТО</text></svg>";
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
-const DEFAULT_MIN_AGE = 18;
-const DEFAULT_MAX_AGE = 99;
+const PH = [gradientPhoto("#F472B6", "#8B5CF6"), gradientPhoto("#FB923C", "#EC4899"), gradientPhoto("#38BDF8", "#6366F1"), gradientPhoto("#34D399", "#0EA5E9")];
+const ago = (hours: number) => new Date(Date.now() - hours * 3600000).toISOString();
 
-export default function MatchesPage() {
-  const router = useRouter();
-  const supabase = createClient();
+const DEMO: DemoMatch[] = [
+  { id: "m1", name: "Демо-мэтч 1", age: 25, city: "Город А", interests: ["Интерес 1", "Интерес 2", "Интерес 3", "Интерес 4"], is_verified: true, photo: PH[0], createdAt: ago(3) },
+  { id: "m2", name: "Демо-мэтч 2", age: 30, city: "Город Б", interests: ["Интерес 2"], photo: PH[1], createdAt: ago(30) },
+  { id: "m3", name: "Демо без фото", age: 28, city: "Город А", interests: [], photo: null, createdAt: ago(24 * 4) },
+  { id: "m4", name: "Демо-мэтч с очень длинным именем, которое не помещается", age: 34, city: "Город с очень длинным названием", interests: ["Интерес 3", "Интерес 1"], photo: PH[2], createdAt: ago(24 * 15) },
+  { id: "m5", name: "Демо-мэтч 5", age: 22, city: "Город В", interests: ["Интерес 4"], is_verified: true, photo: PH[3], createdAt: ago(24 * 75) },
+  { id: "m6", name: "Демо, фото не грузится", age: 27, city: "Город Б", interests: ["Интерес 1"], photo: "/__demo_missing_photo.jpg", createdAt: ago(24 * 2.5) },
+];
 
-  const [matches, setMatches] = useState<MatchProfile[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+type Mode = "data" | "loading" | "none" | "empty" | "error";
+const MODES: { id: Mode; label: string }[] = [
+  { id: "data", label: "Мэтчи" },
+  { id: "loading", label: "Загрузка" },
+  { id: "empty", label: "Ничего не нашлось" },
+  { id: "none", label: "Мэтчей нет совсем" },
+  { id: "error", label: "Ошибка" },
+];
 
-  const [selectedCity, setSelectedCity] = useState("Все");
-  const [selectedGender, setSelectedGender] = useState("Все");
-  const [selectedInterest, setSelectedInterest] = useState("Все");
-  const [minAge, setMinAge] = useState(DEFAULT_MIN_AGE);
-  const [maxAge, setMaxAge] = useState(DEFAULT_MAX_AGE);
+/* Копия разметки и классов ReportBlockMenu (без запросов к базе): чтобы проверить компоновку меню на карточке. */
+function DemoMenu({ onAction }: { onAction: (text: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((p) => !p)} title="Ещё" className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition cursor-pointer text-lg leading-none">⋯</button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-8 z-20 bg-white rounded-2xl shadow-lg border border-gray-100 py-1 w-48 text-xs">
+            <button type="button" onClick={() => { setOpen(false); onAction("Демо: жалоба не отправляется"); }} className="w-full text-left px-4 py-2.5 hover:bg-gray-50 text-gray-700 font-medium cursor-pointer">🚩 Пожаловаться</button>
+            <button type="button" onClick={() => { setOpen(false); onAction("Демо: блокировка не выполняется"); }} className="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 font-medium cursor-pointer">🚫 Заблокировать</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    const loadMatches = async () => {
-      setIsLoading(true);
+export default function MatchesPreviewPage() {
+  const [mode, setMode] = React.useState<Mode>("data");
+  const [dark, setDark] = React.useState(false);
+  const [note, setNote] = React.useState("—");
+  const [city, setCity] = React.useState("Все");
+  const [gender, setGender] = React.useState("Все");
+  const [interest, setInterest] = React.useState("Все");
+  const [minAge, setMinAge] = React.useState(18);
+  const [maxAge, setMaxAge] = React.useState(99);
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.push("/auth/login");
-        return;
-      }
-
-      const { data: matchesData, error: matchesError } = await supabase
-        .from("matches")
-        .select("id, user1_id, user2_id, created_at")
-        .or("user1_id.eq." + user.id + ",user2_id.eq." + user.id)
-        .order("created_at", { ascending: false });
-
-      if (matchesError) {
-        console.error("Ошибка загрузки мэтчей:", matchesError);
-        setIsLoading(false);
-        return;
-      }
-
-      if (!matchesData || matchesData.length === 0) {
-        setMatches([]);
-        setIsLoading(false);
-        return;
-      }
-
-      const otherIds = matchesData.map((m) =>
-        m.user1_id === user.id ? m.user2_id : m.user1_id
-      );
-
-      const blockedIds = await fetchBlockedUserIds(supabase, user.id);
-
-      // select("*") — берём все поля профиля, чтобы не сломать запрос,
-      // если в таблице ещё нет колонок gender/interests
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("*")
-        .in("id", otherIds);
-
-      if (profilesError) {
-        console.error("Ошибка загрузки профилей мэтчей:", profilesError);
-        setIsLoading(false);
-        return;
-      }
-
-      const merged = matchesData
-        .map((m) => {
-          const otherId = m.user1_id === user.id ? m.user2_id : m.user1_id;
-          if (blockedIds.has(otherId)) return null;
-
-          const profile = profilesData?.find((p: any) => p.id === otherId);
-          if (!profile) return null;
-
-          return {
-            matchId: m.id,
-            userId: otherId,
-            name: profile.name,
-            is_verified: !!profile.is_verified,
-            age: profile.age,
-            city: profile.city,
-            gender: profile.gender || undefined,
-            interests: Array.isArray(profile.interests)
-              ? profile.interests.filter(Boolean)
-              : [],
-            avatar_url: profile.avatar_url,
-            avatar: profile.avatar,
-            createdAt: m.created_at,
-          } as MatchProfile;
-        })
-        .filter(Boolean) as MatchProfile[];
-
-      setMatches(merged);
-      setIsLoading(false);
-    };
-
-    loadMatches();
-  }, []);
-
-  // Динамические списки фильтров на основе реально загруженных мэтчей
-  const cityOptions = [
-    "Все",
-    ...Array.from(new Set(matches.map((m) => m.city).filter(Boolean) as string[])),
-  ];
-  const genderOptions = [
-    "Все",
-    ...Array.from(new Set(matches.map((m) => m.gender).filter(Boolean) as string[])),
-  ];
-  const interestOptions = [
-    "Все",
-    ...Array.from(new Set(matches.flatMap((m) => m.interests || []))),
-  ];
-
-  const resetFilters = () => {
-    setSelectedCity("Все");
-    setSelectedGender("Все");
-    setSelectedInterest("Все");
-    setMinAge(DEFAULT_MIN_AGE);
-    setMaxAge(DEFAULT_MAX_AGE);
-  };
-
-  const filteredMatches = matches.filter((m) => {
-    const cityMatch = selectedCity === "Все" || m.city === selectedCity;
-    const genderMatch = selectedGender === "Все" || m.gender === selectedGender;
-    const interestMatch =
-      selectedInterest === "Все" || (m.interests || []).includes(selectedInterest);
-    const ageMatch = !m.age || (m.age >= minAge && m.age <= maxAge);
-
-    return cityMatch && genderMatch && interestMatch && ageMatch;
-  });
-
-  const filtersActive =
-    selectedCity !== "Все" ||
-    selectedGender !== "Все" ||
-    selectedInterest !== "Все" ||
-    minAge !== DEFAULT_MIN_AGE ||
-    maxAge !== DEFAULT_MAX_AGE;
+  const shownCity = mode === "empty" ? "Город А" : city;
+  const list: DemoMatch[] = mode === "data" ? DEMO : [];
+  const filtersActive = mode === "empty" || city !== "Все" || gender !== "Все" || interest !== "Все" || minAge !== 18 || maxAge !== 99;
+  const resetAll = () => { setCity("Все"); setGender("Все"); setInterest("Все"); setMinAge(18); setMaxAge(99); if (mode === "empty") setMode("data"); setNote("Нажата «Сбросить»"); };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <Header />
-
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6">
-        <div className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <aside className="hidden lg:sticky lg:top-20 lg:block lg:col-span-3">
-            <Sidebar />
-          </aside>
-
-          <section className="col-span-1 lg:col-span-9 space-y-6">
-            <h1 className="text-2xl font-black text-gray-900">
-              Ваши мэтчи ✨
-            </h1>
-
-            {matches.length > 0 && (
-              <div className="rounded-3xl border bg-white p-5 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-gray-900 flex items-center gap-2">
-                    ⚙️ Фильтры
-                  </h2>
-                  <button
-                    onClick={resetFilters}
-                    className="text-[11px] font-bold text-pink-600 hover:underline cursor-pointer"
-                  >
-                    Сбросить
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Город:</label>
-                    <div className="flex flex-wrap gap-2">
-                      {cityOptions.map((city) => (
-                        <button
-                          key={city}
-                          onClick={() => setSelectedCity(city)}
-                          className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                            selectedCity === city
-                              ? "bg-black text-white"
-                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                          }`}
-                        >
-                          {city}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Пол:</label>
-                    <div className="flex flex-wrap gap-2">
-                      {genderOptions.length > 1 ? (
-                        genderOptions.map((gender) => (
-                          <button
-                            key={gender}
-                            onClick={() => setSelectedGender(gender)}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                              selectedGender === gender
-                                ? "bg-black text-white"
-                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                            }`}
-                          >
-                            {gender}
-                          </button>
-                        ))
-                      ) : (
-                        <span className="text-[11px] text-gray-300 italic">
-                          Нет данных о поле
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">
-                      Возраст: {minAge}–{maxAge}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min={DEFAULT_MIN_AGE}
-                        max={maxAge}
-                        value={minAge}
-                        onChange={(e) =>
-                          setMinAge(Math.min(Number(e.target.value) || DEFAULT_MIN_AGE, maxAge))
-                        }
-                        className="w-16 rounded-xl border border-gray-200 px-2 py-1.5 text-xs focus:outline-none focus:border-pink-300"
-                      />
-                      <span className="text-gray-300">—</span>
-                      <input
-                        type="number"
-                        min={minAge}
-                        max={DEFAULT_MAX_AGE}
-                        value={maxAge}
-                        onChange={(e) =>
-                          setMaxAge(Math.max(Number(e.target.value) || DEFAULT_MAX_AGE, minAge))
-                        }
-                        className="w-16 rounded-xl border border-gray-200 px-2 py-1.5 text-xs focus:outline-none focus:border-pink-300"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Интерес:</label>
-                    <div className="flex flex-wrap gap-2">
-                      {interestOptions.length > 1 ? (
-                        interestOptions.map((tag) => (
-                          <button
-                            key={tag}
-                            onClick={() => setSelectedInterest(tag)}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                              selectedInterest === tag
-                                ? "bg-pink-600 text-white"
-                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                            }`}
-                          >
-                            {tag === "Все" ? tag : "#" + tag}
-                          </button>
-                        ))
-                      ) : (
-                        <span className="text-[11px] text-gray-300 italic">
-                          Нет данных об интересах
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {isLoading ? (
-              <div className="rounded-3xl border bg-white p-8 text-center text-xs text-gray-400">
-                Загрузка мэтчей...
-              </div>
-            ) : matches.length === 0 ? (
-              <div className="rounded-3xl border bg-white p-8 text-center shadow-sm space-y-3">
-                <div className="text-5xl">💔</div>
-                <h3 className="text-lg font-bold text-gray-900">
-                  Пока нет мэтчей
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Лайкайте анкеты на странице «Смотреть людей» — как только
-                  кто-то лайкнёт вас в ответ, здесь появится мэтч.
-                </p>
-                <Link
-                  href="/discover"
-                  className="inline-block rounded-2xl bg-pink-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
-                >
-                  Смотреть анкеты
-                </Link>
-              </div>
-            ) : filteredMatches.length === 0 ? (
-              <div className="rounded-3xl border bg-white p-8 text-center shadow-sm space-y-3">
-                <p className="text-sm text-gray-500">
-                  {filtersActive
-                    ? "Под выбранные фильтры мэтчи не найдены."
-                    : "Мэтчи не найдены."}
-                </p>
-                <button
-                  onClick={resetFilters}
-                  className="inline-block rounded-2xl bg-pink-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700 cursor-pointer"
-                >
-                  Сбросить фильтры ↺
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredMatches.map((match) => {
-                  const photo =
-                    match.avatar_url ||
-                    match.avatar ||
-                    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
-
-                  return (
-                    <div
-                      key={match.matchId}
-                      className="rounded-3xl border bg-white shadow-sm overflow-hidden flex flex-col"
-                    >
-                      <div className="relative w-full aspect-square bg-gray-200">
-                        <img
-                          src={photo}
-                          alt={match.name}
-                          className="w-full h-full object-cover"
-                        />
-
-                        <ReportBlockMenu
-                          targetUserId={match.userId}
-                          targetName={match.name}
-                          className="absolute top-2 right-2 [&>button]:bg-white/80 [&>button]:backdrop-blur-sm"
-                          onBlocked={() =>
-                            setMatches((prev) => prev.filter((m) => m.matchId !== match.matchId))
-                          }
-                        />
-                      </div>
-
-                      <div className="p-4 space-y-1">
-                        <div className="flex items-baseline gap-2">
-                          <h4 className="text-sm font-black text-gray-900 flex items-center gap-1">
-                            {match.name}
-                            {match.is_verified && <VerifiedBadge />}
-                          </h4>
-                          {match.age && (
-                            <span className="text-xs text-gray-500">
-                              {match.age}
-                            </span>
-                          )}
-                        </div>
-                        {match.city && (
-                          <p className="text-[11px] text-gray-400">
-                            {match.city}
-                          </p>
-                        )}
-
-                        {match.interests && match.interests.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            {match.interests.slice(0, 3).map((tag) => (
-                              <span
-                                key={tag}
-                                className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-medium text-pink-600"
-                              >
-                                #{tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <Link
-                          href={"/messages?userId=" + match.userId}
-                          className="mt-2 block w-full text-center rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs font-bold py-2 transition"
-                        >
-                          Написать сообщение 💬
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+    <ShellFrame pathnameOverride="/matches">
+      <div className="mb-4 space-y-3 rounded-[var(--mingle-radius-lg)] border border-dashed border-[color:var(--mingle-border-strong)] p-4">
+        <p className="text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+          ПРЕДПРОСМОТР C2. Мэтчи ниже — демо-заглушки, не настоящие люди. Данные не из базы, ничего не сохраняется.
+          Фильтры здесь только меняют вид элементов, настоящая фильтрация работает на самой странице.
+        </p>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Состояние страницы">
+          {MODES.map((m) => (
+            <Chip key={m.id} size="sm" selected={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</Chip>
+          ))}
+          <span className="mx-1 h-5 w-px bg-[color:var(--mingle-border-strong)]" aria-hidden="true" />
+          <Chip size="sm" selected={dark} onClick={() => setDark((d) => !d)}>Тёмная тема (только этот блок)</Chip>
         </div>
-      </main>
-    </div>
+        <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">Последнее действие: {note}</p>
+      </div>
+
+      <div className={(dark ? "dark " : "") + "rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-background)] px-4 pb-6 text-[color:var(--mingle-text-primary)] sm:px-6"}>
+        <PeopleView<DemoMatch>
+          title="Мэтчи"
+          subtitle="Здесь те, кто лайкнул вас в ответ"
+          errorTitle="Не удалось загрузить мэтчи"
+          loadingLabel="Загружаем мэтчи…"
+          countLabel="Мэтчей"
+          state={mode === "loading" ? "loading" : mode === "error" ? "error" : "ready"}
+          onRetry={() => { setNote("Нажата «Повторить»"); setMode("loading"); setTimeout(() => setMode("data"), 900); }}
+          onReset={resetAll}
+          hasActiveFilters={filtersActive}
+          hideFilters={mode === "none"}
+          emptyNone={<MatchesEmpty />}
+          filters={{
+            cityOptions: ["Все", "Город А", "Город Б", "Город В"], selectedCity: shownCity, onCityChange: setCity,
+            genderOptions: ["Все", "Демо-значение 1", "Демо-значение 2"], selectedGender: gender, onGenderChange: setGender,
+            interestOptions: ["Все", "Интерес 1", "Интерес 2", "Интерес 3", "Интерес 4"], selectedInterest: interest, onInterestChange: setInterest,
+            minAge, maxAge, defaultMinAge: 18, defaultMaxAge: 99,
+            onMinAgeInput: (raw) => setMinAge(Math.min(Number(raw) || 18, maxAge)),
+            onMaxAgeInput: (raw) => setMaxAge(Math.max(Number(raw) || 99, minAge)),
+            onReset: resetAll, onResetAll: resetAll, resultCount: list.length,
+          }}
+          people={list}
+          remaining={0}
+          onShowMore={() => {}}
+          getPhotoUrl={(m) => m.photo}
+          isOnline={() => false}
+          getStatus={() => "matched"}
+          isBusy={() => false}
+          onChat={(m) => setNote("Демо: откроется чат с " + m.name)}
+          getChatHref={(m) => "#demo-chat-" + m.id}
+          getCaption={(m) => formatMatchDate(m.createdAt)}
+          getBadge={(m) => (isNewMatch(m.createdAt) ? "Новый" : undefined)}
+          renderMenu={() => <DemoMenu onAction={setNote} />}
+        />
+      </div>
+    </ShellFrame>
   );
 }

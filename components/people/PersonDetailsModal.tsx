@@ -12,6 +12,8 @@ export interface PersonDetailsModalProps {
   onLike: () => void;
   onChat: () => void;
   onClose: () => void;
+  chatHref?: string;
+  caption?: string;
 }
 
 /** Полная анкета: большое фото, всё описание и все интересы. На телефоне открывается на весь экран. */
@@ -24,6 +26,8 @@ export default function PersonDetailsModal({
   onLike,
   onChat,
   onClose,
+  chatHref,
+  caption,
 }: PersonDetailsModalProps) {
   return (
     <Modal
@@ -34,7 +38,7 @@ export default function PersonDetailsModal({
       footer={
         person ? (
           <div className="w-full">
-            <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} size="md" longChatLabel />
+            <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} size="md" longChatLabel chatHref={chatHref} />
           </div>
         ) : undefined
       }
@@ -56,6 +60,12 @@ export default function PersonDetailsModal({
               {online && (
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[color:var(--mingle-online)]" />В сети
+                </span>
+              )}
+              {caption && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="matches" size={16} />
+                  {caption}
                 </span>
               )}
               {person.is_verified && (

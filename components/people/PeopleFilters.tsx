@@ -7,8 +7,9 @@ import { Badge, Button, Chip, Icon, Input, Modal } from "@/components/mingle-ui"
 export const FILTER_ALL = "Все";
 
 export interface PeopleFiltersProps {
-  search: string;
-  onSearchChange: (value: string) => void;
+  /** Поиск необязателен: на странице «Мэтчи» его нет */
+  search?: string;
+  onSearchChange?: (value: string) => void;
 
   /** Списки значений. Первым элементом идёт «Все», как на прежней странице. */
   cityOptions: string[];
@@ -39,6 +40,8 @@ export interface PeopleFiltersProps {
   resultCount: number;
   /** Пока загружаем — число не показываем */
   loading?: boolean;
+  /** Слово перед числом, по умолчанию «Найдено» */
+  countLabel?: string;
 }
 
 function RemovableChip({ label, onClick }: { label: string; onClick: () => void }) {
@@ -81,7 +84,7 @@ export default function PeopleFilters(props: PeopleFiltersProps) {
     genderOptions, selectedGender, onGenderChange,
     interestOptions, selectedInterest, onInterestChange,
     minAge, maxAge, defaultMinAge, defaultMaxAge, onMinAgeInput, onMaxAgeInput,
-    onReset, onResetAll, resultCount, loading = false,
+    onReset, onResetAll, resultCount, loading = false, countLabel = "Найдено",
   } = props;
 
   const [open, setOpen] = React.useState(false);
@@ -111,18 +114,21 @@ export default function PeopleFilters(props: PeopleFiltersProps) {
       )}
     >
       <div className="flex items-start gap-2">
-        <Input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Имя или город"
-          aria-label="Поиск по имени или городу"
-          leftIcon={<Icon name="search" size={20} />}
-          wrapperClassName="flex-1"
-        />
+        {search !== undefined && onSearchChange && (
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Имя или город"
+            aria-label="Поиск по имени или городу"
+            leftIcon={<Icon name="search" size={20} />}
+            wrapperClassName="flex-1"
+          />
+        )}
         <Button
           variant="secondary"
           size="md"
+          className={search === undefined ? "w-full sm:w-auto" : undefined}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           leftIcon={<Icon name="filters" size={20} />}
@@ -137,7 +143,7 @@ export default function PeopleFilters(props: PeopleFiltersProps) {
           aria-live="polite"
           className="mr-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]"
         >
-          {loading ? "Ищем анкеты…" : "Найдено: " + resultCount}
+          {loading ? "Загружаем…" : countLabel + ": " + resultCount}
         </p>
         {active.map((f) => (
           <RemovableChip key={f.key} label={f.label} onClick={f.clear} />

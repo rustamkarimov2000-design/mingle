@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/lib/cn";
-import { Button, Icon } from "@/components/mingle-ui";
+import Link from "next/link";
+import { Button, Icon, buttonVariants } from "@/components/mingle-ui";
 
 export type RelationStatus = "none" | "liked" | "matched";
 
@@ -84,6 +85,7 @@ export function PersonAction({
   onChat,
   size = "sm",
   longChatLabel = false,
+  chatHref,
 }: {
   status: RelationStatus;
   busy?: boolean;
@@ -91,7 +93,17 @@ export function PersonAction({
   onChat: () => void;
   size?: "sm" | "md";
   longChatLabel?: boolean;
+  /** Если задан, «Написать» — настоящая ссылка (открывается в новой вкладке, подгружается заранее), а не кнопка с onChat */
+  chatHref?: string;
 }) {
+  if (status === "matched" && chatHref) {
+    return (
+      <Link href={chatHref} className={buttonVariants({ size, fullWidth: true })}>
+        <Icon name="messages" size={18} />
+        {longChatLabel ? "Написать сообщение" : "Написать"}
+      </Link>
+    );
+  }
   if (status === "matched") {
     return (
       <Button
@@ -145,6 +157,12 @@ export interface PersonCardProps {
   onOpen: () => void;
   /** Слот для меню «Пожаловаться / Заблокировать» (ReportBlockMenu) */
   menu?: React.ReactNode;
+  /** Ссылка для кнопки «Написать» (см. PersonAction) */
+  chatHref?: string;
+  /** Короткая подпись над кнопкой, например «Мэтч вчера» */
+  caption?: string;
+  /** Метка в левом верхнем углу фото, например «Новый». Если человек «в сети», показывается «В сети». */
+  badge?: string;
   className?: string;
 }
 
@@ -163,6 +181,9 @@ export default function PersonCard({
   onChat,
   onOpen,
   menu,
+  chatHref,
+  caption,
+  badge,
   className,
 }: PersonCardProps) {
   const interests = person.interests ?? [];
@@ -218,6 +239,12 @@ export default function PersonCard({
         </span>
       )}
 
+      {!online && badge && (
+        <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center rounded-full bg-[color:var(--mingle-primary)] px-2.5 py-1 text-[length:var(--mingle-text-12)] font-bold text-[color:var(--mingle-primary-foreground)]">
+          {badge}
+        </span>
+      )}
+
       {menu && (
         <div
           className={cn(
@@ -255,8 +282,14 @@ export default function PersonCard({
             )}
           </ul>
         )}
+        {caption && (
+          <p className="flex items-center gap-1.5 text-[length:var(--mingle-text-12)] text-[color:var(--mingle-text-muted)]">
+            <Icon name="matches" size={14} className="shrink-0" />
+            {caption}
+          </p>
+        )}
         <div className="mt-auto pt-1">
-          <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} />
+          <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} chatHref={chatHref} />
         </div>
       </div>
     </article>
