@@ -2,7 +2,7 @@ import {
   ArrowLeft, Ban, BadgeCheck, Bell, CalendarDays, Camera, Check, ChevronDown, ChevronRight,
   Ellipsis, Flag, Flame, Heart, HeartHandshake, House, Image as ImageIcon, LogOut, Mail,
   MapPin, Menu, MessageCircle, Moon, PartyPopper, Pencil, Plus, Search, Send, Settings,
-  Share2, ShieldCheck, Sparkles, Sun, Trash2, User, Users, X,
+  Share2, ShieldCheck, Sparkles, SlidersHorizontal, Sun, Trash2, TriangleAlert, User, Users, X, RotateCcw,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +49,10 @@ export const ICONS = {
   back: ArrowLeft,
   chevronDown: ChevronDown,
   chevronRight: ChevronRight,
+  // C1
+  filters: SlidersHorizontal,
+  refresh: RotateCcw,
+  alert: TriangleAlert,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
