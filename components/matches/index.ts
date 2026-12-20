@@ -1,2 +1,2 @@
-export { default as MatchesEmpty } from "./MatchesEmpty.tsx";
-export { formatMatchDate, isNewMatch } from "./matchDate.ts/index.js";
+export { default as MatchesEmpty } from "./MatchesEmpty";
+export { formatMatchDate, isNewMatch } from "./matchDate";
