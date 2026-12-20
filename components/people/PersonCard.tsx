@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
-import { Button, Icon, buttonVariants } from "@/components/mingle-ui";
+import { Button, Icon, buttonVariants, type IconName } from "@/components/mingle-ui";
 
 export type RelationStatus = "none" | "liked" | "matched";
 
@@ -163,6 +163,12 @@ export interface PersonCardProps {
   caption?: string;
   /** Метка в левом верхнем углу фото, например «Новый». Если человек «в сети», показывается «В сети». */
   badge?: string;
+  /** primary — розовая (по умолчанию), neutral — тёмная полупрозрачная (для времени и т. п.) */
+  badgeTone?: "primary" | "neutral";
+  /** Иконка перед подписью (по умолчанию «мэтчи») */
+  captionIcon?: IconName;
+  /** Свои кнопки вместо стандартной «Лайкнуть / Написать» (например, «Лайк в ответ» и «Пропустить») */
+  actions?: React.ReactNode;
   className?: string;
 }
 
@@ -184,6 +190,9 @@ export default function PersonCard({
   chatHref,
   caption,
   badge,
+  badgeTone = "primary",
+  captionIcon = "matches",
+  actions,
   className,
 }: PersonCardProps) {
   const interests = person.interests ?? [];
@@ -240,7 +249,14 @@ export default function PersonCard({
       )}
 
       {!online && badge && (
-        <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center rounded-full bg-[color:var(--mingle-primary)] px-2.5 py-1 text-[length:var(--mingle-text-12)] font-bold text-[color:var(--mingle-primary-foreground)]">
+        <span
+          className={cn(
+            "pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-[length:var(--mingle-text-12)] font-bold",
+            badgeTone === "neutral"
+              ? "bg-black/60 text-white backdrop-blur-sm"
+              : "bg-[color:var(--mingle-primary)] text-[color:var(--mingle-primary-foreground)]"
+          )}
+        >
           {badge}
         </span>
       )}
@@ -284,12 +300,12 @@ export default function PersonCard({
         )}
         {caption && (
           <p className="flex items-center gap-1.5 text-[length:var(--mingle-text-12)] text-[color:var(--mingle-text-muted)]">
-            <Icon name="matches" size={14} className="shrink-0" />
+            <Icon name={captionIcon} size={14} className="shrink-0" />
             {caption}
           </p>
         )}
         <div className="mt-auto pt-1">
-          <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} chatHref={chatHref} />
+          {actions ?? <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} chatHref={chatHref} />}
         </div>
       </div>
     </article>

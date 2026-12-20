@@ -67,6 +67,7 @@ export const SHELL_ROUTES: ShellRoute[] = [
   { path: "/events" },
   { path: "/people" },
   { path: "/matches" },
+  { path: "/likes" },
   // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 

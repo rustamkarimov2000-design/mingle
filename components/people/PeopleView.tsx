@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button, Icon } from "@/components/mingle-ui";
+import { Button, Icon, type IconName } from "@/components/mingle-ui";
 import PeopleFilters, { type PeopleFiltersProps } from "./PeopleFilters";
 import PersonCard, { type PersonCardData, type RelationStatus } from "./PersonCard";
 import PersonDetailsModal from "./PersonDetailsModal";
@@ -29,12 +29,12 @@ export interface PeopleViewProps<T extends PersonCardData> {
   onShowMore: () => void;
 
   getPhotoUrl: (person: T) => string | null | undefined;
-  isOnline: (person: T) => boolean;
-  getStatus: (person: T) => RelationStatus;
-  isBusy: (person: T) => boolean;
+  isOnline?: (person: T) => boolean;
+  getStatus?: (person: T) => RelationStatus;
+  isBusy?: (person: T) => boolean;
   /** На странице «Мэтчи» лайк не нужен: все карточки уже со статусом matched */
   onLike?: (person: T) => void;
-  onChat: (person: T) => void;
+  onChat?: (person: T) => void;
   /** Если задан, «Написать» становится ссылкой */
   getChatHref?: (person: T) => string | undefined;
   getCaption?: (person: T) => string | undefined;
@@ -43,6 +43,19 @@ export interface PeopleViewProps<T extends PersonCardData> {
   hideFilters?: boolean;
   /** Своё пустое состояние, когда данных нет совсем (без активных фильтров) */
   emptyNone?: React.ReactNode;
+  /** Сообщение над сеткой (например, «Это мэтч!») */
+  notice?: React.ReactNode;
+  badgeTone?: "primary" | "neutral";
+  captionIcon?: IconName;
+  /** Свои кнопки на карточке и в окне анкеты (например, «Лайк в ответ» и «Пропустить») */
+  renderActions?: (person: T) => React.ReactNode;
+  renderDetailsActions?: (person: T) => React.ReactNode;
+  /** Все фото открытой анкеты (галерея в окне). Если не передано, показывается одно фото. */
+  detailsPhotos?: string[];
+  detailsPhotosLoading?: boolean;
+  /** Управление открытой анкетой снаружи: если страница сама подгружает данные открытой анкеты */
+  openedId?: string | null;
+  onOpenChange?: (id: string | null) => void;
   /** Меню «Пожаловаться / Заблокировать» для карточки */
   renderMenu?: (person: T) => React.ReactNode;
 }
@@ -76,10 +89,23 @@ export default function PeopleView<T extends PersonCardData>({
   getBadge,
   hideFilters = false,
   emptyNone,
+  notice,
+  badgeTone,
+  captionIcon,
+  renderActions,
+  renderDetailsActions,
+  detailsPhotos,
+  detailsPhotosLoading,
+  openedId,
+  onOpenChange,
   renderMenu,
 }: PeopleViewProps<T>) {
-  // Какая анкета открыта в подробном окне. Это только состояние интерфейса.
-  const [openId, setOpenId] = React.useState<string | null>(null);
+  // Какая анкета открыта в подробном окне. Это только состояние интерфейса;
+  // страница может управлять им сама (openedId / onOpenChange).
+  const [innerOpenId, setInnerOpenId] = React.useState<string | null>(null);
+  const controlled = onOpenChange !== undefined;
+  const openId = controlled ? openedId ?? null : innerOpenId;
+  const setOpenId = (id: string | null) => (controlled ? onOpenChange?.(id) : setInnerOpenId(id));
   const opened = openId ? people.find((p) => p.id === openId) ?? null : null;
 
   return (
@@ -94,6 +120,8 @@ export default function PeopleView<T extends PersonCardData>({
       </div>
 
       {!hideFilters && <PeopleFilters {...filters} loading={state === "loading"} countLabel={countLabel} />}
+
+      {notice && <div className="mt-3">{notice}</div>}
 
       <div className="mt-2">
         {state === "loading" ? (
@@ -114,11 +142,14 @@ export default function PeopleView<T extends PersonCardData>({
                   key={person.id}
                   person={person}
                   photoUrl={getPhotoUrl(person)}
-                  online={isOnline(person)}
-                  status={getStatus(person)}
-                  busy={isBusy(person)}
+                  online={isOnline?.(person) ?? false}
+                  status={getStatus?.(person) ?? "none"}
+                  busy={isBusy?.(person) ?? false}
                   onLike={() => onLike?.(person)}
-                  onChat={() => onChat(person)}
+                  onChat={() => onChat?.(person)}
+                  actions={renderActions?.(person)}
+                  badgeTone={badgeTone}
+                  captionIcon={captionIcon}
                   onOpen={() => setOpenId(person.id)}
                   menu={renderMenu?.(person)}
                   chatHref={getChatHref?.(person)}
@@ -148,11 +179,15 @@ export default function PeopleView<T extends PersonCardData>({
       <PersonDetailsModal
         person={opened}
         photoUrl={opened ? getPhotoUrl(opened) : undefined}
-        online={opened ? isOnline(opened) : false}
-        status={opened ? getStatus(opened) : "none"}
-        busy={opened ? isBusy(opened) : false}
+        online={opened ? isOnline?.(opened) ?? false : false}
+        status={opened ? getStatus?.(opened) ?? "none" : "none"}
+        busy={opened ? isBusy?.(opened) ?? false : false}
         onLike={() => opened && onLike?.(opened)}
-        onChat={() => opened && onChat(opened)}
+        onChat={() => opened && onChat?.(opened)}
+        photos={detailsPhotos}
+        photosLoading={detailsPhotosLoading}
+        footer={opened ? renderDetailsActions?.(opened) : undefined}
+        captionIcon={captionIcon}
         onClose={() => setOpenId(null)}
         chatHref={opened ? getChatHref?.(opened) : undefined}
         caption={opened ? getCaption?.(opened) : undefined}

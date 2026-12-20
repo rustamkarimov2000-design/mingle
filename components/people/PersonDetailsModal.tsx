@@ -1,6 +1,8 @@
 "use client";
 
-import { Icon, Modal } from "@/components/mingle-ui";
+import * as React from "react";
+import { Icon, Modal, type IconName } from "@/components/mingle-ui";
+import PersonGallery from "./PersonGallery";
 import { PersonAction, PersonPhoto, personTitle, type PersonCardData, type RelationStatus } from "./PersonCard";
 
 export interface PersonDetailsModalProps {
@@ -14,6 +16,12 @@ export interface PersonDetailsModalProps {
   onClose: () => void;
   chatHref?: string;
   caption?: string;
+  captionIcon?: IconName;
+  /** Несколько фото: показывается галерея вместо одного фото */
+  photos?: string[];
+  photosLoading?: boolean;
+  /** Свои кнопки внизу вместо стандартных */
+  footer?: React.ReactNode;
 }
 
 /** Полная анкета: большое фото, всё описание и все интересы. На телефоне открывается на весь экран. */
@@ -28,6 +36,10 @@ export default function PersonDetailsModal({
   onClose,
   chatHref,
   caption,
+  captionIcon = "matches",
+  photos,
+  photosLoading = false,
+  footer,
 }: PersonDetailsModalProps) {
   return (
     <Modal
@@ -38,7 +50,9 @@ export default function PersonDetailsModal({
       footer={
         person ? (
           <div className="w-full">
-            <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} size="md" longChatLabel chatHref={chatHref} />
+            {footer ?? (
+              <PersonAction status={status} busy={busy} onLike={onLike} onChat={onChat} size="md" longChatLabel chatHref={chatHref} />
+            )}
           </div>
         ) : undefined
       }
@@ -46,7 +60,11 @@ export default function PersonDetailsModal({
       {person && (
         <div className="space-y-4 pb-2 sm:grid sm:grid-cols-[17rem_1fr] sm:items-start sm:gap-6 sm:space-y-0">
           <div className="aspect-[4/5] max-h-[52vh] w-full overflow-hidden rounded-[var(--mingle-radius-lg)] sm:max-h-none">
-            <PersonPhoto src={photoUrl} name={person.name} />
+            {photos ? (
+              <PersonGallery photos={photos} loading={photosLoading} name={person.name} />
+            ) : (
+              <PersonPhoto src={photoUrl} name={person.name} />
+            )}
           </div>
 
           <div className="min-w-0 space-y-4">
@@ -64,7 +82,7 @@ export default function PersonDetailsModal({
               )}
               {caption && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Icon name="matches" size={16} />
+                  <Icon name={captionIcon} size={16} />
                   {caption}
                 </span>
               )}
