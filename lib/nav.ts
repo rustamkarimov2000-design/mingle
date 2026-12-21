@@ -23,10 +23,10 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", label: "Главная", href: "/", icon: "home", exact: ["/"] },
-  { key: "discover", label: "Смотреть людей", shortLabel: "Смотреть", href: "/discover", icon: "discover", exact: [], prefix: ["/discover"] },
+  { key: "discover", label: "Знакомиться", shortLabel: "Знакомства", href: "/discover", icon: "discover", exact: [], prefix: ["/discover"] },
   { key: "matches", label: "Мэтчи", href: "/matches", icon: "matches", exact: [], prefix: ["/matches"] },
   { key: "likes", label: "Лайки", href: "/likes", icon: "likes", exact: [], prefix: ["/likes"], badge: "likes" },
-  { key: "people", label: "Люди", href: "/people", icon: "people", exact: [], prefix: ["/people"] },
+  { key: "people", label: "Поиск", href: "/people", icon: "people", exact: [], prefix: ["/people"] },
   { key: "events", label: "События", href: "/events", icon: "events", exact: [], prefix: ["/events"] },
   { key: "messages", label: "Сообщения", href: "/messages", icon: "messages", exact: [], prefix: ["/messages"] },
   // /profile/<id> — чужие профили, поэтому «Мой профиль» подсвечивается только на этих двух адресах
@@ -59,7 +59,7 @@ export interface ShellRoute {
   path: string;
   /** true — включая вложенные страницы (/admin, /admin/reports ...) */
   prefix?: boolean;
-  /** immersive — на весь экран без бокового меню и нижней панели (чат, «Смотреть людей») */
+  /** immersive — на весь экран без бокового меню и нижней панели (чат, «Знакомиться») */
   layout?: "default" | "immersive";
 }
 
@@ -68,6 +68,7 @@ export const SHELL_ROUTES: ShellRoute[] = [
   { path: "/people" },
   { path: "/matches" },
   { path: "/likes" },
+  { path: "/notifications" },
   // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 

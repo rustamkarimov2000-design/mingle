@@ -8,7 +8,7 @@ import PersonDetailsModal from "./PersonDetailsModal";
 import { PeopleEmpty, PeopleError, PeopleGrid, PeopleGridSkeleton } from "./PeopleStates";
 
 export interface PeopleViewProps<T extends PersonCardData> {
-  /** Заголовок и подзаголовок страницы (по умолчанию «Люди») */
+  /** Заголовок и подзаголовок страницы (по умолчанию «Поиск») */
   title?: string;
   subtitle?: string;
   /** Подписи состояний для других страниц (по умолчанию как у «Людей») */
@@ -65,7 +65,7 @@ export interface PeopleViewProps<T extends PersonCardData> {
  * Её используют и настоящая страница (app/people/page.tsx), и временный Preview.
  */
 export default function PeopleView<T extends PersonCardData>({
-  title = "Люди",
+  title = "Поиск",
   subtitle = "Знакомства в Mingle",
   errorTitle,
   loadingLabel,
