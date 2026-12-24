@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Button, buttonVariants, Chip } from "@/components/mingle-ui";
 
 interface AdminUser {
   id: string;
@@ -83,7 +84,6 @@ export default function AdminPage() {
       totalReports,
       pendingVerifications,
     ] = await Promise.all([
-
       countOf("profiles"),
       countOf("profiles", (q) => q.eq("is_banned", true)),
       countOf("profiles", (q) => q.gte("last_seen", dayAgo)),
@@ -229,18 +229,32 @@ export default function AdminPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-xs text-gray-400 animate-pulse">
-        Загрузка...
+      <div className="mx-auto w-full max-w-5xl space-y-6" aria-busy="true" aria-label="Загрузка админки">
+        <div className="h-9 w-48 animate-pulse rounded-[var(--mingle-radius-md)] bg-[color:var(--mingle-surface)]" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]"
+            />
+          ))}
+        </div>
+        <div className="h-72 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]" />
       </div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6">
-        <div className="bg-white rounded-3xl p-8 text-center border border-gray-100 max-w-sm w-full space-y-3">
-          <p className="text-sm font-bold text-gray-800">Доступ только для администраторов</p>
-          <Link href="/" className="text-xs font-bold text-pink-600">
+      <div className="mx-auto flex w-full max-w-md items-center justify-center py-12">
+        <div className="w-full space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-8 text-center">
+          <p className="text-base font-bold text-[color:var(--mingle-text-primary)]">
+            Доступ только для администраторов
+          </p>
+          <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+            У вашего аккаунта нет прав для просмотра этого раздела.
+          </p>
+          <Link href="/" className={buttonVariants({ variant: "secondary", size: "sm" })}>
             ← На главную
           </Link>
         </div>
@@ -273,168 +287,199 @@ export default function AdminPage() {
     : [];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 pb-12">
-      <header className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-        <span className="text-sm font-black tracking-wider text-gray-900">🛡️ АДМИНКА</span>
-        <div className="flex items-center gap-4">
-          <Link href="/admin/verifications" className="text-xs font-bold text-pink-600 hover:text-pink-700">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-8">
+      {/* Заголовок и быстрые ссылки */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+            Админка
+          </h1>
+          <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+            Статистика, модерация и управление пользователями
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/verifications"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
             Проверка фото →
           </Link>
-          <Link href="/admin/reports" className="text-xs font-bold text-pink-600 hover:text-pink-700">
+          <Link
+            href="/admin/reports"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
             Жалобы →
           </Link>
-          <Link href="/" className="text-xs font-bold text-gray-500 hover:text-gray-900">
-            ← На главную
-          </Link>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-5xl mx-auto px-6 pt-2 space-y-6">
-        {/* СЧЁТЧИКИ */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {cards.map((c) => {
-            const body = (
-              <div
+      {/* Счётчики */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {cards.map((c) => {
+          const body = (
+            <div
+              className={
+                "h-full rounded-[var(--mingle-radius-xl)] border p-4 sm:p-5 " +
+                (c.accent
+                  ? "border-pink-300 bg-pink-50 dark:border-pink-800/60 dark:bg-pink-950/30"
+                  : "border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)]") +
+                (c.href
+                  ? " cursor-pointer transition-colors hover:border-[color:var(--mingle-border-strong)]"
+                  : "")
+              }
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--mingle-text-secondary)]">
+                {c.label}
+              </p>
+              <p
                 className={
-                  "rounded-3xl p-5 border h-full " +
-                  (c.accent ? "bg-pink-50 border-pink-200" : "bg-white border-gray-100") +
-                  (c.href ? " hover:shadow-md transition cursor-pointer" : "")
+                  "mt-1 text-3xl font-bold " +
+                  (c.accent
+                    ? "text-[color:var(--mingle-accent)]"
+                    : "text-[color:var(--mingle-text-primary)]")
                 }
               >
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{c.label}</p>
-                <p className={"text-3xl font-black mt-1 " + (c.accent ? "text-pink-600" : "text-gray-900")}>
-                  {c.value}
+                {c.value}
+              </p>
+              {c.hint && (
+                <p className="mt-1 text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                  {c.hint}
                 </p>
-                {c.hint && <p className="text-[10px] text-gray-400 mt-1">{c.hint}</p>}
-              </div>
-            );
+              )}
+            </div>
+          );
 
-            return c.href ? (
-              <Link key={c.label} href={c.href}>
-                {body}
-              </Link>
-            ) : (
-              <div key={c.label}>{body}</div>
-            );
-          })}
+          return c.href ? (
+            <Link key={c.label} href={c.href}>
+              {body}
+            </Link>
+          ) : (
+            <div key={c.label}>{body}</div>
+          );
+        })}
+      </div>
+
+      {/* Пользователи */}
+      <section className="space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-4 sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <h2 className="text-base font-semibold text-[color:var(--mingle-text-primary)]">
+            Пользователи
+          </h2>
+
+          <div className="flex items-center gap-2">
+            {(["all", "banned"] as UserFilter[]).map((f) => (
+              <Chip
+                key={f}
+                size="sm"
+                selected={filter === f}
+                onClick={() => setFilter(f)}
+              >
+                {f === "all" ? "Все" : "Заблокированные"}
+              </Chip>
+            ))}
+          </div>
         </div>
 
-        {/* ПОЛЬЗОВАТЕЛИ */}
-        <section className="bg-white rounded-3xl border border-gray-100 p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <h2 className="text-sm font-black text-gray-900">Пользователи</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(searchInput);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Поиск по имени…"
+            className="flex-1 rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] px-4 py-2.5 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-primary)] placeholder:text-[color:var(--mingle-text-secondary)] focus-visible:border-[color:var(--mingle-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mingle-accent)]/20"
+          />
+          <Button type="submit" size="md">
+            Найти
+          </Button>
+        </form>
 
-            <div className="flex items-center gap-2">
-              {(["all", "banned"] as UserFilter[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={
-                    "px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer " +
-                    (filter === f ? "bg-black text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200")
-                  }
-                >
-                  {f === "all" ? "Все" : "Заблокированные"}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="divide-y divide-[color:var(--mingle-border)]">
+          {users.length === 0 && !isLoadingUsers ? (
+            <p className="py-8 text-center text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+              Никого не найдено
+            </p>
+          ) : (
+            users.map((u) => {
+              const avatar = u.avatar_url || u.avatar;
+              const isMe = u.id === myId;
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSearch(searchInput);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Поиск по имени..."
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs focus:outline-none focus:border-pink-500"
-            />
-            <button
-              type="submit"
-              className="bg-[#E02868] hover:bg-pink-700 text-white text-xs font-bold px-4 rounded-2xl transition cursor-pointer"
-            >
-              Найти
-            </button>
-          </form>
-
-          <div className="divide-y divide-gray-50">
-            {users.length === 0 && !isLoadingUsers ? (
-              <p className="text-xs text-gray-400 text-center py-6">Никого не найдено</p>
-            ) : (
-              users.map((u) => {
-                const avatar = u.avatar_url || u.avatar;
-                const isMe = u.id === myId;
-
-                return (
-                  <div key={u.id} className="flex items-center gap-3 py-3">
-                    <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center text-[10px] font-bold text-gray-600 uppercase shrink-0">
-                      {avatar ? (
-                        <img src={avatar} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        (u.name || "??").slice(0, 2)
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-gray-900 truncate">
-                          {u.name || "Без имени"}
-                        </span>
-                        {u.is_admin && (
-                          <span className="bg-purple-50 text-purple-600 text-[9px] font-bold px-2 py-0.5 rounded-full">
-                            админ
-                          </span>
-                        )}
-                        {u.is_banned && (
-                          <span className="bg-red-50 text-red-600 text-[9px] font-bold px-2 py-0.5 rounded-full">
-                            заблокирован
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-gray-400 truncate">
-                        {u.city ? u.city + " · " : ""}был(а): {formatLastSeen(u.last_seen)}
-                      </p>
-                    </div>
-
-                    {!isMe && (
-                      <button
-                        onClick={() => handleToggleBan(u)}
-                        disabled={busyId === u.id}
-                        className={
-                          "text-[11px] font-bold px-3 py-1.5 rounded-xl transition cursor-pointer disabled:opacity-50 shrink-0 " +
-                          (u.is_banned
-                            ? "bg-green-50 text-green-700 hover:bg-green-100"
-                            : "bg-red-50 text-red-600 hover:bg-red-100")
-                        }
-                      >
-                        {busyId === u.id ? "..." : u.is_banned ? "Разблокировать" : "Заблокировать"}
-                      </button>
+              return (
+                <div key={u.id} className="flex items-center gap-3 py-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-pink-500/15 to-purple-500/15 text-xs font-bold uppercase text-[color:var(--mingle-text-primary)]">
+                    {avatar ? (
+                      <img src={avatar} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      (u.name || "??").slice(0, 2)
                     )}
                   </div>
-                );
-              })
-            )}
-          </div>
 
-          {isLoadingUsers && (
-            <p className="text-xs text-gray-400 text-center animate-pulse">Загрузка...</p>
-          )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+                        {u.name || "Без имени"}
+                      </span>
+                      {u.is_admin && (
+                        <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                          админ
+                        </span>
+                      )}
+                      {u.is_banned && (
+                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                          заблокирован
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                      {u.city ? u.city + " · " : ""}был(а): {formatLastSeen(u.last_seen)}
+                    </p>
+                  </div>
 
-          {hasMore && !isLoadingUsers && (
-            <button
-              onClick={() => loadUsers(false, users.length)}
-              className="w-full bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-bold py-3 rounded-2xl transition cursor-pointer"
-            >
-              Показать ещё
-            </button>
+                  {!isMe && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBan(u)}
+                      disabled={busyId === u.id}
+                      className={
+                        "shrink-0 cursor-pointer rounded-[var(--mingle-radius-md)] px-3 py-1.5 text-[length:var(--mingle-text-13)] font-semibold transition disabled:opacity-50 " +
+                        (u.is_banned
+                          ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950/80"
+                          : "bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/80")
+                      }
+                    >
+                      {busyId === u.id ? "…" : u.is_banned ? "Разблокировать" : "Заблокировать"}
+                    </button>
+                  )}
+                </div>
+              );
+            })
           )}
-        </section>
-      </main>
+        </div>
+
+        {isLoadingUsers && (
+          <p className="animate-pulse py-2 text-center text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+            Загрузка…
+          </p>
+        )}
+
+        {hasMore && !isLoadingUsers && (
+          <Button
+            variant="secondary"
+            size="md"
+            className="w-full"
+            onClick={() => loadUsers(false, users.length)}
+          >
+            Показать ещё
+          </Button>
+        )}
+      </section>
     </div>
   );
 }
