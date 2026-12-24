@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useEffect, ChangeEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PROMPT_QUESTIONS, ProfilePrompt } from "@/lib/prompts";
+import { Button, buttonVariants, Icon } from "@/components/mingle-ui";
+import { PeopleError } from "@/components/people";
 
 interface Photo {
   id: string;
@@ -50,16 +53,26 @@ const EDUCATION_LEVELS = [
 ];
 
 const CHILDREN_OPTIONS = ["Не указано", "Нет", "Есть", "Хочу детей", "Не хочу детей"];
-
 const HABIT_OPTIONS = ["Не указано", "Не употребляю", "Редко", "Нейтрально", "Часто"];
-
 const GENDER_OPTIONS = ["Не указано", "Мужской", "Женский"];
+
+const fieldClass =
+  "w-full rounded-[var(--mingle-radius-md)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] px-3.5 py-2.5 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-primary)] placeholder:text-[color:var(--mingle-text-tertiary)] transition-colors focus-visible:outline-none focus-visible:border-[color:var(--mingle-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--mingle-accent)]/20 motion-reduce:transition-none";
+
+const labelClass =
+  "mb-1.5 block text-[length:var(--mingle-text-13)] font-medium text-[color:var(--mingle-text-secondary)]";
+
+const cardClass =
+  "rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-5 sm:p-6";
 
 export default function EditProfilePage() {
   const router = useRouter();
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -107,6 +120,7 @@ export default function EditProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       setLoading(true);
+      setLoadError(false);
 
       const {
         data: { user },
@@ -122,6 +136,13 @@ export default function EditProfilePage() {
         .select("*")
         .eq("id", user.id)
         .maybeSingle();
+
+      if (error) {
+        console.error("Ошибка при получении профиля:", error);
+        setLoadError(true);
+        setLoading(false);
+        return;
+      }
 
       if (data) {
         setProfile({
@@ -156,8 +177,6 @@ export default function EditProfilePage() {
         if (data.latitude != null && data.longitude != null) {
           setLocationStatus("done");
         }
-      } else if (error) {
-        console.error("Ошибка при получении профиля:", error);
       } else {
         setProfile((prev) => ({
           ...prev,
@@ -176,7 +195,7 @@ export default function EditProfilePage() {
     };
 
     fetchProfile();
-  }, [router, supabase]);
+  }, [router, supabase, reloadKey]);
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -217,7 +236,6 @@ export default function EditProfilePage() {
 
   const handleAvatarUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
-
     if (!file || !profile.id) return;
 
     try {
@@ -229,9 +247,7 @@ export default function EditProfilePage() {
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, {
-          upsert: true,
-        });
+        .upload(filePath, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
@@ -239,10 +255,7 @@ export default function EditProfilePage() {
         data: { publicUrl },
       } = supabase.storage.from("avatars").getPublicUrl(filePath);
 
-      setProfile((prev) => ({
-        ...prev,
-        avatar_url: publicUrl,
-      }));
+      setProfile((prev) => ({ ...prev, avatar_url: publicUrl }));
 
       setMessage({
         text: "Фото загружено! Не забудьте сохранить.",
@@ -250,30 +263,19 @@ export default function EditProfilePage() {
       });
     } catch (err: any) {
       console.error("Ошибка загрузки фото:", err);
-
       const reason = err && err.message ? err.message : "Проверьте права бакета avatars";
-
-      setMessage({
-        text: "Ошибка загрузки: " + reason,
-        type: "error",
-      });
+      setMessage({ text: "Ошибка загрузки: " + reason, type: "error" });
     } finally {
       setUploading(false);
     }
   };
 
-  const handleGalleryPhotoUpload = async (
-    e: ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleGalleryPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
-
     if (!file || !profile.id) return;
 
     if (photos.length >= 5) {
-      setMessage({
-        text: "Максимум 5 дополнительных фото",
-        type: "error",
-      });
+      setMessage({ text: "Максимум 5 дополнительных фото", type: "error" });
       return;
     }
 
@@ -307,42 +309,27 @@ export default function EditProfilePage() {
       if (insertError) throw insertError;
 
       setPhotos((prev) => [...prev, newPhoto]);
-
-      setMessage({
-        text: "Фото добавлено в галерею!",
-        type: "success",
-      });
+      setMessage({ text: "Фото добавлено в галерею!", type: "success" });
     } catch (err: any) {
       console.error("Ошибка загрузки фото в галерею:", err);
-
       const reason = err && err.message ? err.message : "Неизвестная ошибка";
-
-      setMessage({
-        text: "Ошибка: " + reason,
-        type: "error",
-      });
+      setMessage({ text: "Ошибка: " + reason, type: "error" });
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   const handleDeletePhoto = async (photoId: string) => {
-    const { error } = await supabase
-      .from("photos")
-      .delete()
-      .eq("id", photoId);
-
+    const { error } = await supabase.from("photos").delete().eq("id", photoId);
     if (error) {
       console.error("Ошибка удаления фото:", error);
       return;
     }
-
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-
     setSaving(true);
     setMessage(null);
 
@@ -356,7 +343,6 @@ export default function EditProfilePage() {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    // Сохраняем только полностью заполненные prompts (и вопрос, и ответ)
     const filledPrompts = prompts.filter(
       (p) => p.question.trim() && p.answer.trim()
     );
@@ -388,18 +374,14 @@ export default function EditProfilePage() {
 
     const { error } = await supabase
       .from("profiles")
-      .upsert(updates, {
-        onConflict: "id",
-      });
+      .upsert(updates, { onConflict: "id" });
 
     if (error) {
       console.error("Ошибка сохранения профиля:", error);
-
       setMessage({
         text: "Ошибка при сохранении: " + error.message,
         type: "error",
       });
-
       setSaving(false);
       return;
     }
@@ -414,512 +396,544 @@ export default function EditProfilePage() {
     }, 1000);
   };
 
+  const initials = (profile.name || "M").trim().slice(0, 2).toUpperCase();
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">
-        Загрузка редактирования...
+      <div className="mx-auto w-full max-w-3xl space-y-5" aria-busy="true" aria-label="Загрузка редактирования">
+        <div className="h-8 w-48 animate-pulse rounded-[var(--mingle-radius-md)] bg-[color:var(--mingle-surface)]" />
+        <div className="h-44 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]" />
+        <div className="h-80 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]" />
       </div>
     );
   }
 
-  const defaultAvatar =
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
-
-  const selectClass =
-    "w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition";
+  if (loadError) {
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PeopleError
+          title="Не удалось загрузить профиль"
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
+      </div>
+    );
+  }
 
   return (
-    <main className="max-w-md mx-auto px-4 py-6 space-y-6">
-      <button
-        type="button"
-        onClick={() => router.push("/profile")}
-        className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-pink-500 transition cursor-pointer"
-      >
-        {"\u2190 Назад в профиль"}
-      </button>
-
-      <h1 className="text-xl font-bold text-gray-900">
-        РЕДАКТИРОВАНИЕ
-      </h1>
-
-      <div className="flex flex-col items-center space-y-3">
-        <div className="relative w-28 h-28 rounded-3xl overflow-hidden shadow-md border-2 border-white bg-gray-200">
-          <img
-            src={profile.avatar_url || defaultAvatar}
-            alt={profile.name || "Аватар"}
-            className="w-full h-full object-cover"
-          />
-
-          {uploading && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-bold">
-              ...
-            </div>
-          )}
+    <div className="mx-auto w-full max-w-3xl space-y-6 pb-8">
+      {/* Заголовок */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link
+            href="/profile"
+            className="mb-2 inline-flex items-center gap-1.5 text-[length:var(--mingle-text-13)] font-medium text-[color:var(--mingle-text-secondary)] transition-colors hover:text-[color:var(--mingle-text-primary)]"
+          >
+            ← Назад в профиль
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+            Редактирование профиля
+          </h1>
+          <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+            Обновите фото, анкету и ответы на вопросы
+          </p>
         </div>
-
-        <label className="cursor-pointer bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold py-2 px-4 rounded-xl border border-gray-200 shadow-sm transition">
-          {uploading ? "Загружаем..." : "Изменить главное фото"}
-
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarUpload}
-            disabled={uploading}
-          />
-        </label>
       </div>
 
+      {/* Сообщение о статусе */}
       {message && (
         <div
+          role="status"
           className={
-            "p-3 rounded-2xl text-xs font-semibold text-center " +
+            "rounded-[var(--mingle-radius-lg)] border px-4 py-3 text-[length:var(--mingle-text-14)] font-medium " +
             (message.type === "success"
-              ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
-              : "bg-rose-50 text-rose-600 border border-rose-100")
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300")
           }
         >
           {message.text}
         </div>
       )}
 
-      <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-gray-900">
-            {"Дополнительные фото (" + photos.length + "/5)"}
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {photos.map((photo) => (
-            <div
-              key={photo.id}
-              className="relative aspect-square rounded-xl overflow-hidden border border-gray-100 group"
-            >
+      {/* Секция 1: Фотографии */}
+      <section className={cardClass + " space-y-5"}>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)]">
+            {profile.avatar_url ? (
               <img
-                src={photo.url}
-                alt=""
-                className="w-full h-full object-cover"
+                src={profile.avatar_url}
+                alt={profile.name || "Аватар"}
+                className="h-full w-full object-cover"
               />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-pink-500/15 to-purple-500/15 text-2xl font-bold text-[color:var(--mingle-text-primary)]">
+                {initials}
+              </div>
+            )}
+            {uploading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-semibold text-white">
+                Загрузка…
+              </div>
+            )}
+          </div>
 
-              <button
-                type="button"
-                onClick={() => handleDeletePhoto(photo.id)}
-                className="absolute top-1 right-1 bg-black/60 hover:bg-rose-600 text-white w-5 h-5 rounded-full text-[10px] flex items-center justify-center transition cursor-pointer"
-              >
-                x
-              </button>
-            </div>
-          ))}
-
-          {photos.length < 5 && (
-            <label className="aspect-square rounded-xl border-2 border-dashed border-gray-200 hover:border-pink-400 flex items-center justify-center cursor-pointer transition bg-gray-50/50">
-              <span className="text-2xl text-gray-300">
-                {uploadingPhoto ? "..." : "+"}
-              </span>
-
+          <div className="space-y-2">
+            <h2 className="text-base font-semibold text-[color:var(--mingle-text-primary)]">
+              Главное фото
+            </h2>
+            <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+              Показывается первым в ленте знакомств и карточках
+            </p>
+            <label
+              className={
+                buttonVariants({ variant: "secondary", size: "sm" }) +
+                " cursor-pointer"
+              }
+            >
+              {uploading ? "Загружаем…" : "Изменить главное фото"}
               <input
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={handleGalleryPhotoUpload}
-                disabled={uploadingPhoto}
+                onChange={handleAvatarUpload}
+                disabled={uploading}
               />
             </label>
-          )}
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSave}
-        className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4"
-      >
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Имя
-          </label>
-
-          <input
-            type="text"
-            value={profile.name}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                name: e.target.value,
-              })
-            }
-            placeholder="Ваше имя"
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-            required
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Возраст
-            </label>
-
-            <input
-              type="number"
-              value={profile.age}
-              onChange={(e) =>
-                setProfile({
-                  ...profile,
-                  age: e.target.value,
-                })
-              }
-              placeholder="Лет"
-              min={18}
-              max={100}
-              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Рост, см
-            </label>
-
-            <input
-              type="number"
-              value={profile.height}
-              onChange={(e) =>
-                setProfile({
-                  ...profile,
-                  height: e.target.value,
-                })
-              }
-              placeholder="Например, 170"
-              min={100}
-              max={250}
-              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-            />
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Пол
-          </label>
-          <select
-            value={profile.gender}
-            onChange={(e) => setProfile({ ...profile, gender: e.target.value })}
-            className={selectClass}
-          >
-            {GENDER_OPTIONS.map((opt) => (
-              <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Я здесь для
-          </label>
-          <select
-            value={profile.dating_goal}
-            onChange={(e) => setProfile({ ...profile, dating_goal: e.target.value })}
-            className={selectClass}
-          >
-            <option value="">Не указано</option>
-            {DATING_GOALS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Город
-          </label>
-
-          <input
-            type="text"
-            value={profile.city}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                city: e.target.value,
-              })
-            }
-            placeholder="Например, Челябинск"
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Сфера работы
-          </label>
-
-          <input
-            type="text"
-            value={profile.occupation}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                occupation: e.target.value,
-              })
-            }
-            placeholder="Например, IT, дизайн, медицина..."
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Местоположение
-          </label>
-
-          <button
-            type="button"
-            onClick={handleDetectLocation}
-            disabled={locationStatus === "loading"}
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-700 hover:bg-gray-100 transition flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {locationStatus === "loading"
-              ? "Определяем..."
-              : locationStatus === "done"
-              ? "Местоположение обновлено (готово)"
-              : "Определить моё местоположение"}
-          </button>
-
-          <p className="text-[10px] text-gray-400 mt-1">
-            Нужно, чтобы показывать расстояние до других людей
-          </p>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            О себе
-          </label>
-
-          <textarea
-            value={profile.bio}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                bio: e.target.value,
-              })
-            }
-            placeholder="Расскажите о себе..."
-            rows={3}
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition resize-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">
-            Интересы (через запятую)
-          </label>
-
-          <input
-            type="text"
-            value={profile.interestsText}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                interestsText: e.target.value,
-              })
-            }
-            placeholder="Например: Кофе, ИТ, Настолки"
-            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-          />
-        </div>
-
-        <div className="pt-2 border-t border-gray-100 space-y-4">
-          <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-            Подробнее о вас
-          </h3>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Мировоззрение
-            </label>
-            <select
-              value={profile.worldview}
-              onChange={(e) => setProfile({ ...profile, worldview: e.target.value })}
-              className={selectClass}
-            >
-              {WORLDVIEWS.map((opt) => (
-                <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Знак зодиака
-            </label>
-            <select
-              value={profile.zodiac_sign}
-              onChange={(e) => setProfile({ ...profile, zodiac_sign: e.target.value })}
-              className={selectClass}
-            >
-              <option value="">Не указано</option>
-              {ZODIAC_SIGNS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Образование
-            </label>
-            <select
-              value={profile.education}
-              onChange={(e) => setProfile({ ...profile, education: e.target.value })}
-              className={selectClass}
-            >
-              {EDUCATION_LEVELS.map((opt) => (
-                <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Дети
-            </label>
-            <select
-              value={profile.children}
-              onChange={(e) => setProfile({ ...profile, children: e.target.value })}
-              className={selectClass}
-            >
-              {CHILDREN_OPTIONS.map((opt) => (
-                <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Языки (через запятую)
-            </label>
-            <input
-              type="text"
-              value={profile.languages}
-              onChange={(e) => setProfile({ ...profile, languages: e.target.value })}
-              placeholder="Например: Русский, Английский"
-              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Алкоголь
-            </label>
-            <select
-              value={profile.alcohol}
-              onChange={(e) => setProfile({ ...profile, alcohol: e.target.value })}
-              className={selectClass}
-            >
-              {HABIT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">
-              Курение
-            </label>
-            <select
-              value={profile.smoking}
-              onChange={(e) => setProfile({ ...profile, smoking: e.target.value })}
-              className={selectClass}
-            >
-              {HABIT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt === "Не указано" ? "" : opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-gray-100 space-y-4">
-          <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-              Prompts
+        <div className="border-t border-[color:var(--mingle-border)] pt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+              Дополнительные фото ({photos.length}/5)
             </h3>
-            <p className="text-[10px] text-gray-400 mt-1">
-              Выберите до 3 вопросов и коротко ответьте — это увидят вместо голого "О себе" и
-              людям будет проще написать вам первыми.
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+            {photos.map((photo) => (
+              <div
+                key={photo.id}
+                className="group relative aspect-square overflow-hidden rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)]"
+              >
+                <img
+                  src={photo.url}
+                  alt="Фото профиля"
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleDeletePhoto(photo.id)}
+                  aria-label="Удалить фото"
+                  className="absolute right-1.5 top-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/65 text-xs font-bold text-white transition hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+
+            {photos.length < 5 && (
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-[var(--mingle-radius-lg)] border-2 border-dashed border-[color:var(--mingle-border-strong)] bg-[color:var(--mingle-background)] text-[color:var(--mingle-text-secondary)] transition hover:border-[color:var(--mingle-accent)] hover:text-[color:var(--mingle-accent)]">
+                <span className="text-2xl leading-none">
+                  {uploadingPhoto ? "…" : "+"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleGalleryPhotoUpload}
+                  disabled={uploadingPhoto}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* Секция 2: Основная информация */}
+        <section className={cardClass + " space-y-4"}>
+          <h2 className="text-base font-semibold text-[color:var(--mingle-text-primary)]">
+            Основная информация
+          </h2>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="edit-name">
+                Имя
+              </label>
+              <input
+                id="edit-name"
+                type="text"
+                value={profile.name}
+                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                placeholder="Ваше имя"
+                className={fieldClass}
+                required
+              />
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-gender">
+                Пол
+              </label>
+              <select
+                id="edit-gender"
+                value={profile.gender}
+                onChange={(e) => setProfile({ ...profile, gender: e.target.value })}
+                className={fieldClass}
+              >
+                {GENDER_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-age">
+                Возраст
+              </label>
+              <input
+                id="edit-age"
+                type="number"
+                value={profile.age}
+                onChange={(e) => setProfile({ ...profile, age: e.target.value })}
+                placeholder="Лет"
+                min={18}
+                max={100}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-height">
+                Рост, см
+              </label>
+              <input
+                id="edit-height"
+                type="number"
+                value={profile.height}
+                onChange={(e) => setProfile({ ...profile, height: e.target.value })}
+                placeholder="Например, 170"
+                min={100}
+                max={250}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-goal">
+                Я здесь для
+              </label>
+              <select
+                id="edit-goal"
+                value={profile.dating_goal}
+                onChange={(e) => setProfile({ ...profile, dating_goal: e.target.value })}
+                className={fieldClass}
+              >
+                <option value="">Не указано</option>
+                {DATING_GOALS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-city">
+                Город
+              </label>
+              <input
+                id="edit-city"
+                type="text"
+                value={profile.city}
+                onChange={(e) => setProfile({ ...profile, city: e.target.value })}
+                placeholder="Например, Челябинск"
+                className={fieldClass}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="edit-occupation">
+                Сфера работы
+              </label>
+              <input
+                id="edit-occupation"
+                type="text"
+                value={profile.occupation}
+                onChange={(e) => setProfile({ ...profile, occupation: e.target.value })}
+                placeholder="Например, IT, дизайн, медицина…"
+                className={fieldClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className={labelClass}>Местоположение</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleDetectLocation}
+                disabled={locationStatus === "loading"}
+              >
+                {locationStatus === "loading"
+                  ? "Определяем…"
+                  : locationStatus === "done"
+                  ? "Местоположение обновлено (готово)"
+                  : "Определить моё местоположение"}
+              </Button>
+              <span className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                Нужно, чтобы показывать расстояние до других людей
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass} htmlFor="edit-bio">
+              О себе
+            </label>
+            <textarea
+              id="edit-bio"
+              value={profile.bio}
+              onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+              placeholder="Расскажите о себе…"
+              rows={3}
+              className={fieldClass + " resize-none"}
+            />
+          </div>
+
+          <div>
+            <label className={labelClass} htmlFor="edit-interests">
+              Интересы (через запятую)
+            </label>
+            <input
+              id="edit-interests"
+              type="text"
+              value={profile.interestsText}
+              onChange={(e) => setProfile({ ...profile, interestsText: e.target.value })}
+              placeholder="Например: Кофе, ИТ, Настолки"
+              className={fieldClass}
+            />
+          </div>
+        </section>
+
+        {/* Секция 3: Подробнее о вас */}
+        <section className={cardClass + " space-y-4"}>
+          <h2 className="text-base font-semibold text-[color:var(--mingle-text-primary)]">
+            Подробнее о вас
+          </h2>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="edit-worldview">
+                Мировоззрение
+              </label>
+              <select
+                id="edit-worldview"
+                value={profile.worldview}
+                onChange={(e) => setProfile({ ...profile, worldview: e.target.value })}
+                className={fieldClass}
+              >
+                {WORLDVIEWS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-zodiac">
+                Знак зодиака
+              </label>
+              <select
+                id="edit-zodiac"
+                value={profile.zodiac_sign}
+                onChange={(e) => setProfile({ ...profile, zodiac_sign: e.target.value })}
+                className={fieldClass}
+              >
+                <option value="">Не указано</option>
+                {ZODIAC_SIGNS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-education">
+                Образование
+              </label>
+              <select
+                id="edit-education"
+                value={profile.education}
+                onChange={(e) => setProfile({ ...profile, education: e.target.value })}
+                className={fieldClass}
+              >
+                {EDUCATION_LEVELS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-children">
+                Дети
+              </label>
+              <select
+                id="edit-children"
+                value={profile.children}
+                onChange={(e) => setProfile({ ...profile, children: e.target.value })}
+                className={fieldClass}
+              >
+                {CHILDREN_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-alcohol">
+                Алкоголь
+              </label>
+              <select
+                id="edit-alcohol"
+                value={profile.alcohol}
+                onChange={(e) => setProfile({ ...profile, alcohol: e.target.value })}
+                className={fieldClass}
+              >
+                {HABIT_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="edit-smoking">
+                Курение
+              </label>
+              <select
+                id="edit-smoking"
+                value={profile.smoking}
+                onChange={(e) => setProfile({ ...profile, smoking: e.target.value })}
+                className={fieldClass}
+              >
+                {HABIT_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt === "Не указано" ? "" : opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="edit-languages">
+                Языки (через запятую)
+              </label>
+              <input
+                id="edit-languages"
+                type="text"
+                value={profile.languages}
+                onChange={(e) => setProfile({ ...profile, languages: e.target.value })}
+                placeholder="Например: Русский, Английский"
+                className={fieldClass}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Секция 4: Prompts */}
+        <section className={cardClass + " space-y-4"}>
+          <div>
+            <h2 className="text-base font-semibold text-[color:var(--mingle-text-primary)]">
+              Prompts
+            </h2>
+            <p className="mt-1 text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+              Выберите до 3 вопросов и коротко ответьте — это увидят вместо голого «О себе», и людям будет проще написать вам первыми.
             </p>
           </div>
 
-          {prompts.map((prompt, idx) => {
-            const usedElsewhere = prompts
-              .filter((_, i) => i !== idx)
-              .map((p) => p.question);
+          <div className="space-y-3">
+            {prompts.map((prompt, idx) => {
+              const usedElsewhere = prompts
+                .filter((_, i) => i !== idx)
+                .map((p) => p.question);
 
-            return (
-              <div key={idx} className="bg-gray-50 rounded-2xl p-4 space-y-2 border border-gray-100">
-                <label className="block text-xs font-bold text-gray-600 mb-1">
-                  Вопрос {idx + 1}
-                </label>
-
-                <select
-                  value={prompt.question}
-                  onChange={(e) => {
-                    const next = [...prompts];
-                    next[idx] = { ...next[idx], question: e.target.value };
-                    setPrompts(next);
-                  }}
-                  className={selectClass}
+              return (
+                <div
+                  key={idx}
+                  className="space-y-2.5 rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] p-4"
                 >
-                  <option value="">Не выбрано</option>
-                  {PROMPT_QUESTIONS.filter((q) => !usedElsewhere.includes(q)).map((q) => (
-                    <option key={q} value={q}>
-                      {q}
-                    </option>
-                  ))}
-                </select>
-
-                {prompt.question && (
-                  <textarea
-                    value={prompt.answer}
+                  <label className={labelClass} htmlFor={`edit-prompt-${idx}`}>
+                    Вопрос {idx + 1}
+                  </label>
+                  <select
+                    id={`edit-prompt-${idx}`}
+                    value={prompt.question}
                     onChange={(e) => {
                       const next = [...prompts];
-                      next[idx] = { ...next[idx], answer: e.target.value };
+                      next[idx] = { ...next[idx], question: e.target.value };
                       setPrompts(next);
                     }}
-                    placeholder="Ваш ответ..."
-                    rows={2}
-                    maxLength={150}
-                    className="w-full bg-white border border-gray-200 rounded-2xl px-4 py-2.5 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition resize-none"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    className={fieldClass}
+                  >
+                    <option value="">Не выбрано</option>
+                    {PROMPT_QUESTIONS.filter((q) => !usedElsewhere.includes(q)).map((q) => (
+                      <option key={q} value={q}>
+                        {q}
+                      </option>
+                    ))}
+                  </select>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full bg-gradient-to-r from-pink-500 to-rose-500 hover:opacity-95 text-white font-bold py-3 rounded-2xl text-xs shadow-lg transition cursor-pointer disabled:opacity-50"
-        >
-          {saving ? "Сохранение..." : "Сохранить профиль"}
-        </button>
+                  {prompt.question && (
+                    <div className="space-y-1">
+                      <textarea
+                        value={prompt.answer}
+                        onChange={(e) => {
+                          const next = [...prompts];
+                          next[idx] = { ...next[idx], answer: e.target.value };
+                          setPrompts(next);
+                        }}
+                        placeholder="Ваш ответ…"
+                        rows={2}
+                        maxLength={150}
+                        className={fieldClass + " resize-none"}
+                      />
+                      <p className="text-right text-[11px] text-[color:var(--mingle-text-secondary)]">
+                        {prompt.answer.length}/150
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Действия */}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Link
+            href="/profile"
+            className={buttonVariants({ variant: "secondary", size: "md" })}
+          >
+            Отмена
+          </Link>
+          <Button type="submit" size="md" disabled={saving}>
+            <Icon name="edit" size={18} />
+            {saving ? "Сохранение…" : "Сохранить профиль"}
+          </Button>
+        </div>
       </form>
-    </main>
+    </div>
   );
 }
