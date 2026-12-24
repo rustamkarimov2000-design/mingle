@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import IcebreakerButton from "@/components/IcebreakerButton";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { Button, buttonVariants } from "@/components/mingle-ui";
 
 interface Profile {
   id: string;
@@ -49,10 +50,10 @@ export default function MessagesPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const getAvatar = (p?: Profile) => {
-    if (!p) return "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
-    return p.avatar_url || p.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500";
-  };
+  const getAvatar = (p?: Profile) => p?.avatar_url || p?.avatar || null;
+
+  const getInitials = (name?: string) =>
+    (name || "M").trim().slice(0, 2).toUpperCase();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -159,7 +160,12 @@ export default function MessagesPage() {
     const { data: unreadMessages } = await supabase
       .from("messages")
       .select("conversation_id, sender_id, is_read")
-      .in("conversation_id", conversationIds.length > 0 ? conversationIds : ["00000000-0000-0000-0000-000000000000"]);
+      .in(
+        "conversation_id",
+        conversationIds.length > 0
+          ? conversationIds
+          : ["00000000-0000-0000-0000-000000000000"]
+      );
 
     const combined: MatchInfo[] = matchRows
       .map((row) => {
@@ -168,8 +174,11 @@ export default function MessagesPage() {
 
         if (!conversation || !profile) return null;
 
-        const msgsInConv = unreadMessages?.filter((m) => m.conversation_id === conversation.id) || [];
-        const unreadCount = msgsInConv.filter((m) => !m.is_read && m.sender_id !== currentId).length;
+        const msgsInConv =
+          unreadMessages?.filter((m) => m.conversation_id === conversation.id) || [];
+        const unreadCount = msgsInConv.filter(
+          (m) => !m.is_read && m.sender_id !== currentId
+        ).length;
         const isNew = msgsInConv.length === 0;
 
         return {
@@ -211,7 +220,7 @@ export default function MessagesPage() {
     init();
   }, []);
 
-  // Обновляем профиль выбранного собеседника каждые 30с (чтобы видеть свежий last_seen без перезагрузки)
+  // Обновляем профиль выбранного собеседника каждые 60с (свежий last_seen)
   useEffect(() => {
     if (!selectedMatch) return;
 
@@ -223,9 +232,7 @@ export default function MessagesPage() {
         .single();
 
       if (data) {
-        setSelectedMatch((prev) =>
-          prev ? { ...prev, profile: data } : prev
-        );
+        setSelectedMatch((prev) => (prev ? { ...prev, profile: data } : prev));
         setMatches((prev) =>
           prev.map((m) =>
             m.matchId === selectedMatch.matchId ? { ...m, profile: data } : m
@@ -405,32 +412,71 @@ export default function MessagesPage() {
     ? onlineUserIds.includes(selectedMatch.profile.id)
     : false;
 
-  return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 flex flex-col justify-between pb-4 select-none">
-      <header className="w-full px-6 h-16 flex items-center justify-between border-b border-gray-100 bg-white shadow-sm">
-        <Link href="/discover" className="text-xs font-bold text-gray-500 hover:text-gray-900 transition">
-          ← К анкетам
-        </Link>
-        <span className="text-sm font-black tracking-wider text-gray-900">MESSAGES</span>
-        <Link href="/profile" className="text-xs font-bold text-gray-500 hover:text-gray-900 transition">
-          Профиль
-        </Link>
-      </header>
+  const renderAvatar = (profile: Profile, sizeClass: string, textClass: string) => {
+    const src = getAvatar(profile);
+    if (src) {
+      return (
+        <img
+          src={src}
+          alt={profile.name || "Анкета"}
+          className={sizeClass + " rounded-full object-cover"}
+        />
+      );
+    }
+    return (
+      <div
+        className={
+          sizeClass +
+          " flex items-center justify-center rounded-full bg-gradient-to-br from-pink-500/20 to-purple-500/20 font-bold text-[color:var(--mingle-text-primary)] " +
+          textClass
+        }
+      >
+        {getInitials(profile.name)}
+      </div>
+    );
+  };
 
-      <main className="w-full max-w-6xl mx-auto flex-1 flex flex-col bg-white overflow-hidden my-4 rounded-2xl border border-gray-100 shadow-sm">
-        <div className="p-4 border-b border-gray-100 bg-gray-50/50">
-          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+          Сообщения
+        </h1>
+        <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+          Ваши диалоги с взаимными мэтчами
+        </p>
+      </div>
+
+      <div className="flex min-h-[600px] flex-col overflow-hidden rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] lg:grid lg:grid-cols-12">
+        {/* Список мэтчей (сверху на мобильных, слева на десктопе) */}
+        <aside className="border-b border-[color:var(--mingle-border)] p-4 lg:col-span-4 lg:border-b-0 lg:border-r">
+          <h2 className="mb-3 text-[length:var(--mingle-text-13)] font-semibold text-[color:var(--mingle-text-secondary)]">
             Взаимные мэтчи ({matches.length})
-          </h3>
+          </h2>
 
           {isLoadingMatches ? (
-            <div className="text-xs text-gray-400 animate-pulse">Загрузка мэтчей...</div>
+            <div className="space-y-3" aria-busy="true" aria-label="Загрузка мэтчей">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-[var(--mingle-radius-lg)] bg-[color:var(--mingle-background)]"
+                />
+              ))}
+            </div>
           ) : matches.length === 0 ? (
-            <p className="text-xs text-gray-400 italic">
-              Пока нет мэтчей. Перейдите в /discover и свайпните вправо!
-            </p>
+            <div className="space-y-3 rounded-[var(--mingle-radius-lg)] border border-dashed border-[color:var(--mingle-border-strong)] p-5 text-center">
+              <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                Пока нет мэтчей. Начните знакомиться, чтобы открыть первый чат.
+              </p>
+              <Link
+                href="/discover"
+                className={buttonVariants({ size: "sm" })}
+              >
+                Знакомиться
+              </Link>
+            </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-1.5 lg:overflow-x-visible lg:pb-0">
               {matches.map((match) => {
                 const isSelected = selectedMatch?.matchId === match.matchId;
                 const isOnline = onlineUserIds.includes(match.profile.id);
@@ -438,186 +484,219 @@ export default function MessagesPage() {
                 return (
                   <button
                     key={match.matchId}
+                    type="button"
                     onClick={() => handleSelectMatch(match)}
-                    className="flex flex-col items-center gap-1 min-w-[60px] cursor-pointer relative"
+                    className={
+                      "flex shrink-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--mingle-radius-lg)] p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mingle-accent)] motion-reduce:transition-none lg:w-full lg:flex-row lg:gap-3 lg:p-2.5 lg:text-left " +
+                      (isSelected
+                        ? "bg-pink-500/10 text-[color:var(--mingle-text-primary)]"
+                        : "hover:bg-[color:var(--mingle-background)] text-[color:var(--mingle-text-secondary)]")
+                    }
                   >
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <div
-                        className={`w-14 h-14 rounded-full p-0.5 transition ${
-                          isSelected
-                            ? "ring-2 ring-pink-500 ring-offset-2 scale-105"
-                            : "opacity-80 hover:opacity-100"
-                        }`}
+                        className={
+                          "rounded-full p-0.5 transition " +
+                          (isSelected ? "ring-2 ring-[color:var(--mingle-accent)]" : "")
+                        }
                       >
-                        <img
-                          src={getAvatar(match.profile)}
-                          alt={match.profile.name}
-                          className="w-full h-full object-cover rounded-full"
-                        />
+                        {renderAvatar(match.profile, "h-12 w-12", "text-sm")}
                       </div>
 
                       {isOnline && (
-                        <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white" />
+                        <span
+                          title="В сети"
+                          className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[color:var(--mingle-surface)] bg-emerald-500"
+                        />
                       )}
 
                       {match.unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-pink-600 text-white text-[9px] font-black min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center border-2 border-white">
+                        <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[color:var(--mingle-surface)] bg-[color:var(--mingle-accent)] px-1 text-[10px] font-bold text-white">
                           {match.unreadCount > 9 ? "9+" : match.unreadCount}
                         </span>
                       )}
 
                       {match.isNew && match.unreadCount === 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white" />
+                        <span
+                          title="Новый мэтч"
+                          className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[color:var(--mingle-surface)] bg-emerald-500"
+                        />
                       )}
                     </div>
 
-                    <span
-                      className={`text-[11px] truncate max-w-[60px] ${
-                        isSelected ? "font-bold text-pink-600" : "text-gray-600"
-                      }`}
-                    >
-                      {match.profile.name || "Анкета"}
-                    </span>
+                    <div className="min-w-0 lg:flex-1">
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={
+                            "max-w-[76px] truncate text-[length:var(--mingle-text-13)] lg:max-w-none lg:text-[length:var(--mingle-text-14)] " +
+                            (isSelected
+                              ? "font-semibold text-[color:var(--mingle-text-primary)]"
+                              : "font-medium text-[color:var(--mingle-text-primary)]")
+                          }
+                        >
+                          {match.profile.name || "Анкета"}
+                        </span>
+                        {match.profile.is_verified && (
+                          <VerifiedBadge className="hidden lg:inline-flex" />
+                        )}
+                      </div>
+                      <p className="hidden truncate text-xs text-[color:var(--mingle-text-secondary)] lg:block">
+                        {isOnline
+                          ? "В сети"
+                          : match.isNew
+                          ? "Новый мэтч"
+                          : formatLastSeen(match.profile.last_seen)}
+                      </p>
+                    </div>
                   </button>
                 );
               })}
             </div>
           )}
-        </div>
+        </aside>
 
-        {!selectedMatch ? (
-          <div className="flex-1 flex items-center justify-center p-6 text-center text-xs text-gray-400 min-h-[300px]">
-            Выберите мэтч сверху, чтобы открыть чат
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col justify-between overflow-hidden min-h-[400px]">
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3 bg-white">
-              <div className="relative">
-                <img
-                  src={getAvatar(selectedMatch.profile)}
-                  alt={selectedMatch.profile.name}
-                  className="w-10 h-10 object-cover rounded-full"
-                />
-                <span
-                  className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                    isSelectedUserOnline ? "bg-green-500" : "bg-gray-300"
-                  }`}
-                />
-              </div>
-
-              <div>
-                <h4 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                  {selectedMatch.profile.name}
-                  {selectedMatch.profile.is_verified && <VerifiedBadge />}
-                </h4>
-                <span
-                  className={`text-xs font-medium ${
-                    isSelectedUserOnline ? "text-green-500" : "text-gray-400"
-                  }`}
-                >
-                  {isSelectedUserOnline
-                    ? "● В сети"
-                    : formatLastSeen(selectedMatch.profile.last_seen)}
-                </span>
-              </div>
+        {/* Область чата */}
+        <section className="flex flex-1 flex-col overflow-hidden lg:col-span-8">
+          {!selectedMatch ? (
+            <div className="flex flex-1 items-center justify-center p-8 text-center text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+              Выберите мэтч, чтобы открыть переписку
             </div>
+          ) : (
+            <>
+              {/* Шапка чата */}
+              <div className="flex items-center justify-between gap-3 border-b border-[color:var(--mingle-border)] px-5 py-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative shrink-0">
+                    {renderAvatar(selectedMatch.profile, "h-10 w-10", "text-xs")}
+                    <span
+                      className={
+                        "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[color:var(--mingle-surface)] " +
+                        (isSelectedUserOnline ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")
+                      }
+                    />
+                  </div>
 
-            <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-[#F8F9FA]/50">
-              {sendError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-600 text-xs p-3 rounded-xl text-center">
-                  {sendError}
-                </div>
-              )}
-
-              {isLoadingMessages ? (
-                <div className="text-center text-xs text-gray-400 animate-pulse py-4">
-                  Загружаем историю сообщений...
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="text-center text-xs text-gray-400 py-12">
-                  Начните диалог первым 👋
-                </div>
-              ) : (
-                messages.map((msg) => {
-                  const isMe = msg.sender_id === currentUserId;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
+                  <div className="min-w-0">
+                    <h3 className="flex items-center gap-1.5 truncate text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+                      {selectedMatch.profile.name}
+                      {selectedMatch.profile.is_verified && <VerifiedBadge />}
+                    </h3>
+                    <span
+                      className={
+                        "text-xs font-medium " +
+                        (isSelectedUserOnline
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-[color:var(--mingle-text-secondary)]")
+                      }
                     >
+                      {isSelectedUserOnline
+                        ? "● В сети"
+                        : formatLastSeen(selectedMatch.profile.last_seen)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Лента сообщений */}
+              <div className="flex-1 space-y-3.5 overflow-y-auto bg-[color:var(--mingle-background)]/60 p-4 sm:p-6">
+                {sendError && (
+                  <div
+                    role="alert"
+                    className="rounded-[var(--mingle-radius-md)] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-center text-[length:var(--mingle-text-13)] font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    {sendError}
+                  </div>
+                )}
+
+                {isLoadingMessages ? (
+                  <div className="space-y-3 py-4" aria-busy="true">
+                    <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-[color:var(--mingle-surface)]" />
+                    <div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-[color:var(--mingle-surface)]" />
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="py-16 text-center text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+                    Начните диалог первым 👋
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const isMe = msg.sender_id === currentUserId;
+                    return (
                       <div
-                        className={`max-w-[65%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
-                          isMe
-                            ? "bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-br-none shadow-sm"
-                            : "bg-white border border-gray-100 text-gray-800 rounded-bl-none shadow-sm"
-                        }`}
+                        key={msg.id}
+                        className={"flex flex-col " + (isMe ? "items-end" : "items-start")}
                       >
-                        {msg.content}
-                      </div>
+                        <div
+                          className={
+                            "max-w-[80%] rounded-2xl px-4 py-2.5 text-[length:var(--mingle-text-14)] leading-relaxed sm:max-w-[70%] " +
+                            (isMe
+                              ? "rounded-br-sm bg-gradient-to-r from-pink-500 to-rose-500 text-white"
+                              : "rounded-bl-sm border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] text-[color:var(--mingle-text-primary)]")
+                          }
+                        >
+                          {msg.content}
+                        </div>
 
-                      <div className="flex items-center gap-1 text-[10px] text-gray-400 mt-1 px-1">
-                        <span>
-                          {new Date(msg.created_at).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-
-                        {isMe && (
-                          <span className="font-bold text-[11px]">
-                            {msg.is_read ? (
-                              <span className="text-pink-500" title="Прочитано">
-                                ✓✓
-                              </span>
-                            ) : (
-                              <span className="text-gray-300" title="Отправлено">
-                                ✓
-                              </span>
-                            )}
+                        <div className="mt-1 flex items-center gap-1 px-1 text-[11px] text-[color:var(--mingle-text-secondary)]">
+                          <span>
+                            {new Date(msg.created_at).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                           </span>
-                        )}
+                          {isMe && (
+                            <span className="font-bold">
+                              {msg.is_read ? (
+                                <span className="text-[color:var(--mingle-accent)]" title="Прочитано">
+                                  ✓✓
+                                </span>
+                              ) : (
+                                <span className="opacity-50" title="Отправлено">
+                                  ✓
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={messagesEndRef} />
-            </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
 
-            <div className="px-4 pt-3 bg-white border-t border-gray-100">
-              <IcebreakerButton
-                key={selectedMatch.profile.id}
-                targetUserId={selectedMatch.profile.id}
-                onPick={(text) => setNewMessage(text)}
-                recentMessages={messages.slice(-8).map((m) => ({
-                  mine: m.sender_id === currentUserId,
-                  text: m.content,
-                }))}
-              />
-            </div>
+              {/* Icebreaker */}
+              <div className="border-t border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] px-4 pt-3">
+                <IcebreakerButton
+                  key={selectedMatch.profile.id}
+                  targetUserId={selectedMatch.profile.id}
+                  onPick={(text) => setNewMessage(text)}
+                  recentMessages={messages.slice(-8).map((m) => ({
+                    mine: m.sender_id === currentUserId,
+                    text: m.content,
+                  }))}
+                />
+              </div>
 
-            <form
-              onSubmit={handleSendMessage}
-              className="p-4 pt-2 bg-white flex items-center gap-3"
-            >
-              <input
-                type="text"
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder={`Сообщение для ${selectedMatch.profile.name}...`}
-                className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-5 py-3 text-xs text-gray-900 focus:outline-none focus:border-pink-500 transition"
-              />
-              <button
-                type="submit"
-                disabled={!newMessage.trim()}
-                className="bg-pink-500 hover:bg-pink-600 disabled:opacity-40 text-white font-bold px-6 py-3 rounded-2xl text-xs transition cursor-pointer"
+              {/* Ввод сообщения */}
+              <form
+                onSubmit={handleSendMessage}
+                className="flex items-center gap-2.5 bg-[color:var(--mingle-surface)] p-4 pt-2"
               >
-                Отправить
-              </button>
-            </form>
-          </div>
-        )}
-      </main>
+                <input
+                  type="text"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder={`Сообщение для ${selectedMatch.profile.name}…`}
+                  className="flex-1 rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] px-4 py-2.5 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-primary)] placeholder:text-[color:var(--mingle-text-secondary)] focus-visible:border-[color:var(--mingle-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mingle-accent)]/20"
+                />
+                <Button type="submit" size="md" disabled={!newMessage.trim()}>
+                  Отправить
+                </Button>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
