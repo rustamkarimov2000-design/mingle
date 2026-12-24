@@ -5,17 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compressImage";
-import Header from "@/components/Header";
-import Sidebar from "@/components/Sidebar";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { Button, buttonVariants } from "@/components/mingle-ui";
+import { PeopleError } from "@/components/people";
 
 type RequestStatus = "pending" | "approved" | "rejected";
+
+const cardClass =
+  "rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-5 sm:p-6";
 
 export default function VerifyPage() {
   const router = useRouter();
   const supabase = createClient();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [lastStatus, setLastStatus] = useState<RequestStatus | null>(null);
@@ -27,6 +31,7 @@ export default function VerifyPage() {
 
   const load = async () => {
     setIsLoading(true);
+    setLoadError(false);
 
     const {
       data: { user },
@@ -39,15 +44,23 @@ export default function VerifyPage() {
 
     setUserId(user.id);
 
-    const [{ data: profile }, { data: requests }] = await Promise.all([
-      supabase.from("profiles").select("is_verified").eq("id", user.id).single(),
-      supabase
-        .from("verification_requests")
-        .select("status, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(1),
-    ]);
+    const [{ data: profile, error: profileErr }, { data: requests, error: reqErr }] =
+      await Promise.all([
+        supabase.from("profiles").select("is_verified").eq("id", user.id).single(),
+        supabase
+          .from("verification_requests")
+          .select("status, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(1),
+      ]);
+
+    if (profileErr || reqErr) {
+      console.error("Ошибка загрузки статуса верификации:", profileErr || reqErr);
+      setLoadError(true);
+      setIsLoading(false);
+      return;
+    }
 
     setIsVerified(!!profile?.is_verified);
     setLastStatus((requests?.[0]?.status as RequestStatus) || null);
@@ -119,118 +132,149 @@ export default function VerifyPage() {
   const canSend = !isVerified && lastStatus !== "pending";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <Header />
+    <div className="mx-auto w-full max-w-2xl space-y-6 pb-8">
+      <div>
+        <Link
+          href="/profile"
+          className="mb-2 inline-flex items-center gap-1.5 text-[length:var(--mingle-text-13)] font-medium text-[color:var(--mingle-text-secondary)] transition-colors hover:text-[color:var(--mingle-text-primary)] motion-reduce:transition-none"
+        >
+          ← Назад в профиль
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+          Подтверждение профиля
+        </h1>
+        <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+          Получите значок доверия рядом с вашим именем
+        </p>
+      </div>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6">
-        <div className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <aside className="hidden lg:sticky lg:top-20 lg:block lg:col-span-3">
-            <Sidebar />
-          </aside>
-
-          <section className="col-span-1 space-y-4 lg:col-span-9">
-            <div className="flex items-center gap-3">
+      {isLoading ? (
+        <div
+          className="h-64 animate-pulse rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)]"
+          aria-busy="true"
+          aria-label="Загрузка статуса проверки"
+        />
+      ) : loadError ? (
+        <PeopleError
+          title="Не удалось загрузить статус проверки"
+          onRetry={load}
+        />
+      ) : (
+        <section className={cardClass + " space-y-5"}>
+          {isVerified ? (
+            <div className="flex flex-col items-center space-y-3 py-6 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-3xl">
+                ✅
+              </div>
+              <h2 className="flex items-center justify-center gap-2 text-lg font-bold text-[color:var(--mingle-text-primary)]">
+                Ваш профиль подтверждён <VerifiedBadge />
+              </h2>
+              <p className="max-w-sm text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+                Синий значок виден всем пользователям рядом с вашим именем.
+              </p>
               <Link
                 href="/profile"
-                className="text-xs font-bold text-gray-500 hover:text-gray-900 transition"
+                className={buttonVariants({ variant: "secondary", size: "sm" }) + " mt-2"}
               >
-                ← В профиль
+                Вернуться в профиль
               </Link>
-              <h1 className="text-sm font-black tracking-wider">Подтверждение профиля</h1>
             </div>
-
-            {isLoading ? (
-              <div className="bg-white rounded-3xl p-8 text-center text-xs text-gray-400 border border-gray-100 animate-pulse">
-                Загрузка...
+          ) : (
+            <>
+              <div className="space-y-1">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-[color:var(--mingle-text-primary)]">
+                  Получите значок <VerifiedBadge /> рядом с именем
+                </h2>
+                <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                  Проверенным профилям доверяют больше. Это занимает минуту.
+                </p>
               </div>
-            ) : (
-              <div className="bg-white rounded-3xl border border-gray-100 p-6 space-y-5 max-w-xl">
-                {isVerified ? (
-                  <div className="text-center space-y-2 py-4">
-                    <div className="text-4xl">✅</div>
-                    <p className="text-sm font-black text-gray-900 flex items-center justify-center gap-2">
-                      Ваш профиль подтверждён <VerifiedBadge />
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Значок виден всем рядом с вашим именем.
-                    </p>
+
+              {lastStatus === "pending" && (
+                <div
+                  role="status"
+                  className="rounded-[var(--mingle-radius-lg)] border border-amber-200 bg-amber-50 p-4 text-[length:var(--mingle-text-14)] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  ⏳ Ваша заявка на рассмотрении. Мы пришлём уведомление, когда проверим фото.
+                </div>
+              )}
+
+              {lastStatus === "rejected" && (
+                <div
+                  role="status"
+                  className="rounded-[var(--mingle-radius-lg)] border border-rose-200 bg-rose-50 p-4 text-[length:var(--mingle-text-14)] text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  Прошлое фото не подошло. Попробуйте ещё раз по правилам ниже.
+                </div>
+              )}
+
+              {canSend && (
+                <div className="space-y-5">
+                  <div className="rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] p-4">
+                    <ol className="list-decimal space-y-2 pl-5 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-primary)]">
+                      <li>Сделайте селфи при хорошем свете, лицо хорошо видно.</li>
+                      <li>Покажите жест 👍 (большой палец вверх) рядом с лицом.</li>
+                      <li>
+                        Без очков, масок и фильтров. Это должен быть тот же человек, что на фото в профиле.
+                      </li>
+                    </ol>
                   </div>
-                ) : (
-                  <>
-                    <div className="space-y-1">
-                      <p className="text-sm font-black text-gray-900">
-                        Получите значок <VerifiedBadge /> рядом с именем
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Проверенным профилям доверяют больше. Это занимает минуту.
-                      </p>
+
+                  <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                    🔒 Селфи видят только администраторы и только для проверки. Сразу после проверки фото удаляется.
+                  </p>
+
+                  {preview && (
+                    <div className="overflow-hidden rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] sm:w-56">
+                      <img
+                        src={preview}
+                        alt="Ваше селфи для проверки"
+                        className="aspect-square w-full object-cover"
+                      />
                     </div>
+                  )}
 
-                    {lastStatus === "pending" && (
-                      <div className="bg-amber-50 border border-amber-200 text-amber-700 text-xs p-3 rounded-xl">
-                        ⏳ Ваша заявка на рассмотрении. Мы пришлём уведомление, когда проверим фото.
-                      </div>
-                    )}
+                  {error && (
+                    <p
+                      role="alert"
+                      className="rounded-[var(--mingle-radius-md)] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[length:var(--mingle-text-13)] font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      {error}
+                    </p>
+                  )}
 
-                    {lastStatus === "rejected" && (
-                      <div className="bg-rose-50 border border-rose-200 text-rose-600 text-xs p-3 rounded-xl">
-                        Прошлое фото не подошло. Попробуйте ещё раз по правилам ниже.
-                      </div>
-                    )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label
+                      className={
+                        buttonVariants({ variant: "secondary", size: "md" }) +
+                        " cursor-pointer"
+                      }
+                    >
+                      {preview ? "Выбрать другое" : "Выбрать фото"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="hidden"
+                        onChange={handleSelect}
+                      />
+                    </label>
 
-                    {canSend && (
-                      <>
-                        <ol className="text-xs text-gray-600 space-y-1.5 list-decimal pl-4">
-                          <li>Сделайте селфи при хорошем свете, лицо хорошо видно.</li>
-                          <li>Покажите жест 👍 (большой палец вверх) рядом с лицом.</li>
-                          <li>Без очков, масок и фильтров. Это должен быть тот же человек, что на фото в профиле.</li>
-                        </ol>
-
-                        <p className="text-[11px] text-gray-400">
-                          🔒 Селфи видят только администраторы и только для проверки. Сразу после проверки фото удаляется.
-                        </p>
-
-                        {preview && (
-                          <img
-                            src={preview}
-                            alt="Ваше селфи"
-                            className="w-48 h-48 rounded-2xl object-cover border border-gray-100"
-                          />
-                        )}
-
-                        {error && (
-                          <p className="text-xs text-rose-600">{error}</p>
-                        )}
-
-                        <div className="flex items-center gap-3">
-                          <label className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-4 py-2.5 rounded-2xl transition cursor-pointer">
-                            {preview ? "Выбрать другое" : "Выбрать фото"}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              capture="user"
-                              className="hidden"
-                              onChange={handleSelect}
-                            />
-                          </label>
-
-                          <button
-                            onClick={handleSubmit}
-                            disabled={!file || isSending}
-                            className="bg-[#E02868] hover:bg-pink-700 disabled:opacity-40 text-white text-xs font-bold px-5 py-2.5 rounded-2xl transition cursor-pointer"
-                          >
-                            {isSending ? "Отправка..." : "Отправить на проверку"}
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      </main>
+                    <Button
+                      type="button"
+                      size="md"
+                      onClick={handleSubmit}
+                      disabled={!file || isSending}
+                    >
+                      {isSending ? "Отправка…" : "Отправить на проверку"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

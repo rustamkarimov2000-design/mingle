@@ -29,8 +29,8 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "people", label: "Поиск", href: "/people", icon: "people", exact: [], prefix: ["/people"] },
   { key: "events", label: "События", href: "/events", icon: "events", exact: [], prefix: ["/events"] },
   { key: "messages", label: "Сообщения", href: "/messages", icon: "messages", exact: [], prefix: ["/messages"] },
-  // /profile/<id> — чужие профили, поэтому «Мой профиль» подсвечивается только на этих двух адресах
-  { key: "profile", label: "Мой профиль", shortLabel: "Профиль", href: "/profile", icon: "profile", exact: ["/profile", "/profile/edit"] },
+  // /profile/<id> — чужие профили, поэтому «Мой профиль» подсвечивается только на этих адресах
+  { key: "profile", label: "Мой профиль", shortLabel: "Профиль", href: "/profile", icon: "profile", exact: ["/profile", "/profile/edit", "/profile/verify"] },
   { key: "admin", label: "Админка", href: "/admin", icon: "admin", exact: [], prefix: ["/admin"], adminOnly: true },
 ];
 
@@ -71,6 +71,7 @@ export const SHELL_ROUTES: ShellRoute[] = [
   { path: "/notifications" },
   { path: "/profile" },
   { path: "/profile/edit" },
+  { path: "/profile/verify" },
   // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 
