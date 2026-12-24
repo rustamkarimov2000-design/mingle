@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { fetchBlockedUserIds } from "@/lib/blocking";
-import VerifiedBadge from "@/components/VerifiedBadge";
 import { ProfilePrompt } from "@/lib/prompts";
-import Link from "next/link";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { Button, buttonVariants, Chip } from "@/components/mingle-ui";
 import { motion, useMotionValue, useTransform, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 
@@ -48,6 +49,8 @@ export default function DiscoverPage() {
   const [selectedGender, setSelectedGender] = useState("Все");
   const [minAge, setMinAge] = useState(DEFAULT_MIN_AGE);
   const [maxAge, setMaxAge] = useState(DEFAULT_MAX_AGE);
+  const [showFilters, setShowFilters] = useState(false);
+
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedUser, setMatchedUser] = useState<Candidate | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,11 +123,9 @@ export default function DiscoverPage() {
 
   async function loadMoreCandidates() {
     const session = sessionRef.current;
-
     if (!session || isFetchingRef.current) return;
 
     isFetchingRef.current = true;
-
     const supabase = createClient();
 
     try {
@@ -236,6 +237,13 @@ export default function DiscoverPage() {
     ...Array.from(new Set(candidates.map((c) => c.gender).filter(Boolean) as string[])),
   ];
 
+  const hasActiveFilters =
+    selectedCity !== "Все" ||
+    selectedInterest !== "Все" ||
+    selectedGender !== "Все" ||
+    minAge !== DEFAULT_MIN_AGE ||
+    maxAge !== DEFAULT_MAX_AGE;
+
   const resetFilters = () => {
     setSelectedCity("Все");
     setSelectedInterest("Все");
@@ -323,11 +331,13 @@ export default function DiscoverPage() {
       return;
     }
 
-    // 3. Если был встречный лайк, создаем запись в matches (если базы нет автоматических триггеров)
+    // 3. Если был встречный лайк, создаем запись в matches
     if (reciprocalLike) {
-      await supabase.from("matches").insert([
-        { user1_id: user.id, user2_id: currentCandidate.id }
-      ]).select().maybeSingle();
+      await supabase
+        .from("matches")
+        .insert([{ user1_id: user.id, user2_id: currentCandidate.id }])
+        .select()
+        .maybeSingle();
 
       triggerConfetti();
       setMatchedUser(currentCandidate);
@@ -356,101 +366,91 @@ export default function DiscoverPage() {
     setPhotoIndex((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-gray-400">
-        Загрузка анкет...
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 font-sans pb-12 overflow-x-hidden">
-      <header className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="text-xl font-black tracking-wider text-gray-900">
-            MINGLE
-          </Link>
-          <span className="text-xs text-gray-400 font-medium">/ мэтчи и поиск</span>
+    <div className="mx-auto w-full max-w-4xl space-y-5 pb-6">
+      {/* Заголовок и кнопка фильтров */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+            Знакомиться
+          </h1>
+          <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+            Свайпайте вправо, если человек понравился
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/messages"
-            className="text-xs font-bold text-gray-600 hover:text-gray-900 bg-white border border-gray-200 px-4 py-2 rounded-full shadow-xs"
-          >
-            Сообщения 💬
-          </Link>
-          <Link
-            href="/profile"
-            className="text-xs font-bold text-gray-600 hover:text-gray-900 bg-white border border-gray-200 px-4 py-2 rounded-full shadow-xs"
-          >
-            Профиль
-          </Link>
-        </div>
-      </header>
+        <Button
+          variant={showFilters || hasActiveFilters ? "primary" : "secondary"}
+          size="sm"
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          {showFilters ? "Скрыть фильтры" : hasActiveFilters ? "Фильтры •" : "Фильтры"}
+        </Button>
+      </div>
 
-      <main className="max-w-4xl mx-auto px-6 pt-4 space-y-6">
-        <div className="bg-white rounded-3xl p-5 shadow-xs border border-gray-100 space-y-4">
+      {/* Панель фильтров (сворачиваемая для экономии места на мобильном) */}
+      {showFilters && (
+        <section className="space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-wider text-gray-900 flex items-center gap-2">
-              ⚙️ Фильтры поиска
+            <h2 className="text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+              Фильтры поиска
             </h2>
-            <button
-              onClick={resetFilters}
-              className="text-[11px] font-bold text-pink-600 hover:underline cursor-pointer"
-            >
-              Сбросить
-            </button>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="cursor-pointer text-[length:var(--mingle-text-13)] font-medium text-[color:var(--mingle-accent)] hover:underline"
+              >
+                Сбросить
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Город:</label>
+              <span className="mb-1.5 block text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                Город
+              </span>
               <div className="flex flex-wrap gap-2">
                 {cityOptions.map((city) => (
-                  <button
+                  <Chip
                     key={city}
+                    size="sm"
+                    selected={selectedCity === city}
                     onClick={() => {
                       setSelectedCity(city);
                       setCurrentIndex(0);
                       setPhotoIndex(0);
                     }}
-                    className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                      selectedCity === city
-                        ? "bg-black text-white"
-                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
                   >
                     {city}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Пол:</label>
+              <span className="mb-1.5 block text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                Пол
+              </span>
               <div className="flex flex-wrap gap-2">
                 {genderOptions.length > 1 ? (
                   genderOptions.map((gender) => (
-                    <button
+                    <Chip
                       key={gender}
+                      size="sm"
+                      selected={selectedGender === gender}
                       onClick={() => {
                         setSelectedGender(gender);
                         setCurrentIndex(0);
                         setPhotoIndex(0);
                       }}
-                      className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                        selectedGender === gender
-                          ? "bg-black text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
                     >
                       {gender}
-                    </button>
+                    </Chip>
                   ))
                 ) : (
-                  <span className="text-[11px] text-gray-300 italic">
+                  <span className="text-[length:var(--mingle-text-13)] italic text-[color:var(--mingle-text-secondary)]">
                     Нет данных о поле в анкетах
                   </span>
                 )}
@@ -458,9 +458,9 @@ export default function DiscoverPage() {
             </div>
 
             <div>
-              <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">
+              <span className="mb-1.5 block text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
                 Возраст: {minAge}–{maxAge}
-              </label>
+              </span>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -473,9 +473,9 @@ export default function DiscoverPage() {
                     setCurrentIndex(0);
                     setPhotoIndex(0);
                   }}
-                  className="w-16 rounded-xl border border-gray-200 px-2 py-1.5 text-xs focus:outline-none focus:border-pink-300"
+                  className="w-20 rounded-[var(--mingle-radius-md)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] px-3 py-1.5 text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-primary)] focus-visible:border-[color:var(--mingle-accent)] focus-visible:outline-none"
                 />
-                <span className="text-gray-300">—</span>
+                <span className="text-[color:var(--mingle-text-secondary)]">—</span>
                 <input
                   type="number"
                   min={minAge}
@@ -487,43 +487,51 @@ export default function DiscoverPage() {
                     setCurrentIndex(0);
                     setPhotoIndex(0);
                   }}
-                  className="w-16 rounded-xl border border-gray-200 px-2 py-1.5 text-xs focus:outline-none focus:border-pink-300"
+                  className="w-20 rounded-[var(--mingle-radius-md)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] px-3 py-1.5 text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-primary)] focus-visible:border-[color:var(--mingle-accent)] focus-visible:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-gray-400 font-medium mb-1.5 text-[11px]">Интерес:</label>
+              <span className="mb-1.5 block text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                Интерес
+              </span>
               <div className="flex flex-wrap gap-2">
                 {interestOptions.length > 1 ? (
                   interestOptions.map((tag) => (
-                    <button
+                    <Chip
                       key={tag}
+                      size="sm"
+                      selected={selectedInterest === tag}
                       onClick={() => {
                         setSelectedInterest(tag);
                         setCurrentIndex(0);
                         setPhotoIndex(0);
                       }}
-                      className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                        selectedInterest === tag
-                          ? "bg-[#E02868] text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
                     >
                       {tag === "Все" ? tag : "#" + tag}
-                    </button>
+                    </Chip>
                   ))
                 ) : (
-                  <span className="text-[11px] text-gray-300 italic">
+                  <span className="text-[length:var(--mingle-text-13)] italic text-[color:var(--mingle-text-secondary)]">
                     Нет данных об интересах в анкетах
                   </span>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </section>
+      )}
 
-        <div className="max-w-md mx-auto relative h-[520px] flex items-center justify-center">
+      {/* Колода с карточкой анкеты */}
+      <div className="relative mx-auto flex h-[480px] w-full max-w-md items-center justify-center sm:h-[560px]">
+        {isLoading ? (
+          <div
+            className="h-full w-full animate-pulse rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)]"
+            aria-busy="true"
+            aria-label="Загрузка анкет"
+          />
+        ) : (
           <AnimatePresence>
             {currentCandidate ? (
               <motion.div
@@ -533,29 +541,29 @@ export default function DiscoverPage() {
                 dragConstraints={{ left: 0, right: 0 }}
                 onDragEnd={handleDragEnd}
                 whileTap={{ cursor: "grabbing" }}
-                className="absolute w-full h-full rounded-3xl overflow-hidden bg-gray-900 shadow-2xl cursor-grab select-none touch-none"
+                className="absolute h-full w-full cursor-grab touch-none select-none overflow-hidden rounded-[var(--mingle-radius-xl)] bg-gray-900 shadow-xl"
               >
                 <motion.div
                   style={{ opacity: likeOpacity }}
-                  className="absolute top-8 left-8 z-20 border-4 border-emerald-400 text-emerald-400 font-black text-3xl px-4 py-1 rounded-2xl rotate-[-15deg] uppercase tracking-wider"
+                  className="absolute left-6 top-8 z-20 rotate-[-15deg] rounded-2xl border-4 border-emerald-400 px-4 py-1 text-2xl font-black uppercase tracking-wider text-emerald-400 sm:text-3xl"
                 >
                   LIKE
                 </motion.div>
 
                 <motion.div
                   style={{ opacity: dislikeOpacity }}
-                  className="absolute top-8 right-8 z-20 border-4 border-red-500 text-red-500 font-black text-3xl px-4 py-1 rounded-2xl rotate-[15deg] uppercase tracking-wider"
+                  className="absolute right-6 top-8 z-20 rotate-[15deg] rounded-2xl border-4 border-red-500 px-4 py-1 text-2xl font-black uppercase tracking-wider text-red-500 sm:text-3xl"
                 >
                   NOPE
                 </motion.div>
 
                 {currentCandidate.photos.length > 1 && (
-                  <div className="absolute top-3 left-3 right-3 flex gap-1.5 z-20 pointer-events-none">
+                  <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 flex gap-1.5">
                     {currentCandidate.photos.map((_, idx) => (
                       <div
                         key={idx}
                         className={`h-1 flex-1 rounded-full transition-all ${
-                          idx === photoIndex ? "bg-white" : "bg-white/30"
+                          idx === photoIndex ? "bg-white" : "bg-white/35"
                         }`}
                       />
                     ))}
@@ -565,19 +573,21 @@ export default function DiscoverPage() {
                 {currentCandidate.photos.length > 1 && (
                   <>
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         prevPhoto();
                       }}
-                      className="absolute left-0 top-0 w-1/2 h-2/3 z-10 cursor-pointer"
+                      className="absolute left-0 top-0 z-10 h-2/3 w-1/2 cursor-pointer"
                       aria-label="Предыдущее фото"
                     />
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         nextPhoto();
                       }}
-                      className="absolute right-0 top-0 w-1/2 h-2/3 z-10 cursor-pointer"
+                      className="absolute right-0 top-0 z-10 h-2/3 w-1/2 cursor-pointer"
                       aria-label="Следующее фото"
                     />
                   </>
@@ -586,33 +596,36 @@ export default function DiscoverPage() {
                 <img
                   src={currentCandidate.photos[photoIndex] || currentCandidate.avatar}
                   alt={currentCandidate.name}
-                  className="w-full h-full object-cover pointer-events-none"
+                  className="pointer-events-none h-full w-full object-cover"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent p-6 flex flex-col justify-end text-white space-y-3 pointer-events-none">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-2xl font-black flex items-center gap-2">
+                <div className="pointer-events-none absolute inset-0 flex flex-col justify-end space-y-3 bg-gradient-to-t from-black/90 via-black/30 to-transparent p-5 text-white sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-2xl font-bold">
                       <span>
                         {currentCandidate.name}, {currentCandidate.age}
                       </span>
-                      {currentCandidate.is_verified && <VerifiedBadge className="h-5 w-5 text-xs" />}
+                      {currentCandidate.is_verified && (
+                        <VerifiedBadge className="h-5 w-5 text-xs" />
+                      )}
                     </h3>
-                    <span className="bg-white/20 text-xs font-bold px-3 py-1 rounded-full backdrop-blur-md">
+                    <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
                       📍 {currentCandidate.city}
-                      {currentCandidate.distanceKm !== null && ` · ${currentCandidate.distanceKm} км`}
+                      {currentCandidate.distanceKm !== null &&
+                        ` · ${currentCandidate.distanceKm} км`}
                     </span>
                   </div>
 
-                  <p className="text-xs text-gray-200 leading-relaxed">
+                  <p className="line-clamp-2 text-[length:var(--mingle-text-13)] leading-relaxed text-gray-200">
                     {currentCandidate.bio}
                   </p>
 
                   {currentCandidate.interests.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {currentCandidate.interests.map((tag) => (
                         <span
                           key={tag}
-                          className="bg-white/10 text-[11px] px-3 py-1 rounded-xl border border-white/20 font-medium"
+                          className="rounded-xl border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium"
                         >
                           #{tag}
                         </span>
@@ -621,26 +634,30 @@ export default function DiscoverPage() {
                   )}
 
                   {currentCandidate.prompts.length > 0 && (
-                    <div className="bg-white/15 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/20">
-                      <p className="text-[10px] font-bold text-pink-200 uppercase tracking-wide mb-1">
+                    <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 backdrop-blur-md">
+                      <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-pink-200">
                         {currentCandidate.prompts[0].question}
                       </p>
-                      <p className="text-sm font-semibold leading-snug">
+                      <p className="text-[length:var(--mingle-text-13)] font-semibold leading-snug">
                         {currentCandidate.prompts[0].answer}
                       </p>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-center gap-6 pt-4 pointer-events-auto">
+                  <div className="pointer-events-auto flex items-center justify-center gap-6 pt-3">
                     <button
+                      type="button"
                       onClick={() => handleSwipe("dislike")}
-                      className="w-14 h-14 rounded-full bg-white/90 text-red-500 hover:bg-white hover:scale-110 font-bold text-2xl shadow-xl flex items-center justify-center transition cursor-pointer"
+                      aria-label="Пропустить"
+                      className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-white/95 text-2xl text-red-500 shadow-lg transition hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
                     >
-                      ❌
+                      ✕
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSwipe("like")}
-                      className="w-16 h-16 rounded-full bg-[#E02868] text-white hover:bg-pink-500 hover:scale-110 font-bold text-3xl shadow-xl flex items-center justify-center transition cursor-pointer"
+                      aria-label="Нравится"
+                      className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-[color:var(--mingle-accent)] text-3xl text-white shadow-lg transition hover:scale-105 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
                     >
                       ❤️
                     </button>
@@ -648,64 +665,73 @@ export default function DiscoverPage() {
                 </div>
               </motion.div>
             ) : (
-              <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 space-y-4 shadow-sm w-full">
-                <span className="text-5xl block">🎉</span>
-                <h3 className="text-lg font-black text-gray-900">Анкеты закончились</h3>
-                <p className="text-xs text-gray-400">Попробуйте сбросить фильтры или зайти позже.</p>
-                <button
-                  onClick={resetFilters}
-                  className="bg-[#E02868] text-white text-xs font-bold px-6 py-3 rounded-2xl shadow-md hover:bg-pink-600 transition cursor-pointer"
-                >
+              <div className="w-full space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-10 text-center">
+                <span className="block text-5xl">🎉</span>
+                <h3 className="text-lg font-bold text-[color:var(--mingle-text-primary)]">
+                  Анкеты закончились
+                </h3>
+                <p className="text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+                  Попробуйте сбросить фильтры или зайти позже.
+                </p>
+                <Button size="md" onClick={resetFilters}>
                   Сбросить фильтры ↺
-                </button>
+                </Button>
               </div>
             )}
           </AnimatePresence>
-        </div>
-      </main>
+        )}
+      </div>
 
+      {/* Модалка взаимного мэтча */}
       {showMatchModal && matchedUser && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-gradient-to-b from-pink-600 to-purple-700 rounded-3xl p-8 max-w-sm w-full text-center text-white space-y-6 shadow-2xl relative border border-white/20">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="w-full max-w-sm space-y-6 rounded-[var(--mingle-radius-xl)] border border-white/20 bg-gradient-to-b from-pink-600 to-purple-700 p-8 text-center text-white shadow-2xl">
             <div className="space-y-2">
-              <span className="text-xs uppercase tracking-widest font-extrabold text-pink-200">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-pink-200">
                 Это взаимно!
               </span>
-              <h2 className="text-4xl font-black italic tracking-wider">IT'S A MATCH!</h2>
+              <h2 className="text-4xl font-black italic tracking-wider">
+                IT'S A MATCH!
+              </h2>
             </div>
 
             <div className="flex items-center justify-center -space-x-4 py-2">
-              <div className="w-20 h-20 rounded-full border-4 border-white overflow-hidden shadow-lg">
-                <img src={myAvatar} alt="Вы" className="w-full h-full object-cover" />
+              <div className="h-20 w-20 overflow-hidden rounded-full border-4 border-white shadow-lg">
+                <img src={myAvatar} alt="Вы" className="h-full w-full object-cover" />
               </div>
-              <div className="w-20 h-20 rounded-full border-4 border-white overflow-hidden shadow-lg z-10">
+              <div className="z-10 h-20 w-20 overflow-hidden rounded-full border-4 border-white shadow-lg">
                 <img
                   src={matchedUser.avatar}
                   alt={matchedUser.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               </div>
             </div>
 
-            <p className="text-xs text-pink-100 leading-relaxed">
-              Вы понравились друг другу с <span className="font-bold text-white">{matchedUser.name}</span>!
+            <p className="text-[length:var(--mingle-text-14)] text-pink-100">
+              Вы понравились друг другу с{" "}
+              <span className="font-bold text-white">{matchedUser.name}</span>!
             </p>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <Link
                 href="/messages"
-                className="block w-full bg-white text-pink-600 font-black py-3 rounded-2xl text-xs hover:bg-pink-50 transition shadow-md"
+                className={
+                  buttonVariants({ variant: "secondary", size: "md" }) +
+                  " w-full bg-white text-pink-600 hover:bg-pink-50"
+                }
               >
-                Написать сообщение 💬
+                Написать сообщение
               </Link>
               <button
+                type="button"
                 onClick={() => {
                   setShowMatchModal(false);
                   nextCandidate();
                 }}
-                className="w-full bg-white/20 hover:bg-white/30 text-white font-bold py-3 rounded-2xl text-xs transition cursor-pointer"
+                className="w-full cursor-pointer rounded-[var(--mingle-radius-lg)] bg-white/20 py-2.5 text-[length:var(--mingle-text-14)] font-semibold text-white transition hover:bg-white/30"
               >
-                Продолжить свайпать 🔥
+                Продолжить свайпать
               </button>
             </div>
           </div>

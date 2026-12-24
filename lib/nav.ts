@@ -73,6 +73,7 @@ export const SHELL_ROUTES: ShellRoute[] = [
   { path: "/profile/edit" },
   { path: "/profile/verify" },
   { path: "/messages" },
+  { path: "/discover" },
   // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 
