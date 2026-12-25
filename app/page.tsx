@@ -749,7 +749,7 @@ export default function HomePage() {
   const activeRepostPost = posts.find((p) => p.id === repostPostId) || null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 pb-10">
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-10">
       {/* Баннер для гостя */}
       {!userId && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-4">
