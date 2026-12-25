@@ -63,6 +63,7 @@ export interface ShellRoute {
 }
 
 export const SHELL_ROUTES: ShellRoute[] = [
+  { path: "/" },
   { path: "/events" },
   { path: "/people" },
   { path: "/matches" },
