@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Button, buttonVariants, Chip } from "@/components/mingle-ui";
 
 interface Report {
   id: string;
@@ -75,7 +76,10 @@ export default function AdminReportsPage() {
       );
 
       const { data: profilesData } = userIds.length
-        ? await supabase.from("profiles").select("id, name, avatar_url, avatar").in("id", userIds)
+        ? await supabase
+            .from("profiles")
+            .select("id, name, avatar_url, avatar")
+            .in("id", userIds)
         : { data: [] as any[] };
 
       const profilesMap = new Map((profilesData || []).map((p: any) => [p.id, p]));
@@ -160,20 +164,25 @@ export default function AdminReportsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-xs text-gray-400 animate-pulse">
-        Загрузка...
+      <div className="mx-auto w-full max-w-4xl space-y-4" aria-busy="true" aria-label="Загрузка жалоб">
+        <div className="h-9 w-48 animate-pulse rounded-[var(--mingle-radius-md)] bg-[color:var(--mingle-surface)]" />
+        <div className="h-44 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]" />
       </div>
     );
   }
 
   if (isAdmin === false) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center gap-3 text-center px-6">
-        <span className="text-4xl">🔒</span>
-        <p className="text-sm font-bold text-gray-900">Доступ только для администраторов</p>
-        <Link href="/" className="text-xs text-pink-600 font-bold hover:underline">
-          ← На главную
-        </Link>
+      <div className="mx-auto flex w-full max-w-md items-center justify-center py-12">
+        <div className="w-full space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-8 text-center">
+          <span className="block text-4xl">🔒</span>
+          <p className="text-base font-bold text-[color:var(--mingle-text-primary)]">
+            Доступ только для администраторов
+          </p>
+          <Link href="/" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            ← На главную
+          </Link>
+        </div>
       </div>
     );
   }
@@ -189,130 +198,139 @@ export default function AdminReportsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 pb-12">
-      <header className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="text-xs font-bold text-gray-500 hover:text-gray-900 transition">
-          ← На главную
-        </Link>
-        <span className="text-sm font-black tracking-wider text-gray-900">ЖАЛОБЫ (АДМИН)</span>
-        <span className="w-16" />
-      </header>
-
-      <main className="max-w-4xl mx-auto px-6 pt-4 space-y-4">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setFilter(tab.key)}
-              className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                filter === tab.key
-                  ? "bg-black text-white"
-                  : "bg-white text-gray-600 border border-gray-100 hover:bg-gray-50"
-              }`}
-            >
-              {tab.label}
-              {tab.key !== "all" && (
-                <span className="ml-1 opacity-60">
-                  ({reports.filter((r) => r.status === tab.key).length})
-                </span>
-              )}
-            </button>
-          ))}
+    <div className="mx-auto w-full max-w-4xl space-y-5 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+            Жалобы
+          </h1>
+          <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+            Обращения пользователей и блокировка нарушителей
+          </p>
         </div>
 
-        {filteredReports.length === 0 ? (
-          <div className="bg-white rounded-3xl p-10 text-center text-xs text-gray-400 border border-gray-100">
-            Жалоб в этой категории нет
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredReports.map((report) => {
-              const isBusy = busyId === report.id;
+        <Link href="/admin" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          ← В админку
+        </Link>
+      </div>
 
-              return (
-                <div
-                  key={report.id}
-                  className="bg-white rounded-3xl p-5 border border-gray-100 shadow-xs space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center text-gray-600 font-bold text-xs uppercase shrink-0">
-                        {report.reportedAvatar ? (
-                          <img
-                            src={report.reportedAvatar}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          report.reportedName.slice(0, 2)
-                        )}
-                      </div>
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {tabs.map((tab) => (
+          <Chip
+            key={tab.key}
+            size="sm"
+            selected={filter === tab.key}
+            onClick={() => setFilter(tab.key)}
+          >
+            {tab.label}
+            {tab.key !== "all" && (
+              <span className="ml-1 opacity-70">
+                ({reports.filter((r) => r.status === tab.key).length})
+              </span>
+            )}
+          </Chip>
+        ))}
+      </div>
 
-                      <div>
-                        <p className="text-xs font-black text-gray-900">
-                          На: {report.reportedName}
-                        </p>
-                        <p className="text-[10px] text-gray-400">
-                          От: {report.reporterName} ·{" "}
-                          {new Date(report.created_at).toLocaleDateString("ru-RU", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </p>
-                      </div>
+      {filteredReports.length === 0 ? (
+        <div className="rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-10 text-center text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+          Жалоб в этой категории нет
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredReports.map((report) => {
+            const isBusy = busyId === report.id;
+
+            return (
+              <article
+                key={report.id}
+                className="space-y-3 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-pink-500/15 to-purple-500/15 text-xs font-bold uppercase text-[color:var(--mingle-text-primary)]">
+                      {report.reportedAvatar ? (
+                        <img
+                          src={report.reportedAvatar}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        report.reportedName.slice(0, 2)
+                      )}
                     </div>
 
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
-                        report.status === "pending"
-                          ? "bg-amber-100 text-amber-700"
-                          : report.status === "actioned"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-gray-100 text-gray-500"
-                      }`}
-                    >
-                      {report.status === "pending"
-                        ? "Ожидает"
-                        : report.status === "actioned"
-                        ? "Забанен"
-                        : "Отклонена"}
-                    </span>
-                  </div>
-
-                  <div className="bg-gray-50 rounded-2xl p-3 space-y-1">
-                    <p className="text-xs font-bold text-gray-800">{report.reason}</p>
-                    {report.details && (
-                      <p className="text-[11px] text-gray-600 whitespace-pre-wrap">
-                        {report.details}
+                    <div>
+                      <p className="text-[length:var(--mingle-text-14)] font-bold text-[color:var(--mingle-text-primary)]">
+                        На: {report.reportedName}
                       </p>
-                    )}
+                      <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                        От: {report.reporterName} ·{" "}
+                        {new Date(report.created_at).toLocaleDateString("ru-RU", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                    </div>
                   </div>
 
-                  {report.status === "pending" && (
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        onClick={() => handleDismiss(report)}
-                        disabled={isBusy}
-                        className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold py-2.5 rounded-2xl transition cursor-pointer disabled:opacity-50"
-                      >
-                        Отклонить
-                      </button>
-                      <button
-                        onClick={() => handleBan(report)}
-                        disabled={isBusy}
-                        className="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-2.5 rounded-2xl transition cursor-pointer disabled:opacity-50"
-                      >
-                        {isBusy ? "..." : "Забанить пользователя"}
-                      </button>
-                    </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      report.status === "pending"
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                        : report.status === "actioned"
+                        ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                        : "bg-[color:var(--mingle-background)] text-[color:var(--mingle-text-secondary)]"
+                    }`}
+                  >
+                    {report.status === "pending"
+                      ? "Ожидает"
+                      : report.status === "actioned"
+                      ? "Забанен"
+                      : "Отклонена"}
+                  </span>
+                </div>
+
+                <div className="space-y-1 rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] p-3.5">
+                  <p className="text-[length:var(--mingle-text-14)] font-semibold text-[color:var(--mingle-text-primary)]">
+                    {report.reason}
+                  </p>
+                  {report.details && (
+                    <p className="whitespace-pre-wrap text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                      {report.details}
+                    </p>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+
+                {report.status === "pending" && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      disabled={isBusy}
+                      onClick={() => handleDismiss(report)}
+                      className="flex-1"
+                    >
+                      Отклонить
+                    </Button>
+                    <Button
+                      type="button"
+                      size="md"
+                      disabled={isBusy}
+                      onClick={() => handleBan(report)}
+                      className="flex-1 bg-rose-600 text-white hover:bg-rose-700"
+                    >
+                      {isBusy ? "…" : "Забанить пользователя"}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -74,7 +74,6 @@ export const SHELL_ROUTES: ShellRoute[] = [
   { path: "/messages" },
   { path: "/discover" },
   { path: "/admin", prefix: true },
-  // Следующие страницы добавляем по одной, в том же коммите, где из них убирают свою шапку.
 ];
 
 export function getShellRoute(pathname: string | null): ShellRoute | null {

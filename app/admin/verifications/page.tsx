@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Button, buttonVariants } from "@/components/mingle-ui";
 
 interface VerificationItem {
   id: string;
@@ -170,18 +171,21 @@ export default function AdminVerificationsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-xs text-gray-400 animate-pulse">
-        Загрузка...
+      <div className="mx-auto w-full max-w-5xl space-y-4" aria-busy="true" aria-label="Загрузка заявок">
+        <div className="h-9 w-52 animate-pulse rounded-[var(--mingle-radius-md)] bg-[color:var(--mingle-surface)]" />
+        <div className="h-72 animate-pulse rounded-[var(--mingle-radius-xl)] bg-[color:var(--mingle-surface)]" />
       </div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6">
-        <div className="bg-white rounded-3xl p-8 text-center border border-gray-100 max-w-sm w-full space-y-3">
-          <p className="text-sm font-bold text-gray-800">Доступ только для администраторов</p>
-          <Link href="/" className="text-xs font-bold text-pink-600">
+      <div className="mx-auto flex w-full max-w-md items-center justify-center py-12">
+        <div className="w-full space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-8 text-center">
+          <p className="text-base font-bold text-[color:var(--mingle-text-primary)]">
+            Доступ только для администраторов
+          </p>
+          <Link href="/" className={buttonVariants({ variant: "secondary", size: "sm" })}>
             ← На главную
           </Link>
         </div>
@@ -190,32 +194,45 @@ export default function AdminVerificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 pb-12">
-      <header className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-        <span className="text-sm font-black tracking-wider text-gray-900">✓ ПРОВЕРКА ФОТО</span>
-        <Link href="/admin" className="text-xs font-bold text-gray-500 hover:text-gray-900">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--mingle-text-primary)]">
+            Проверка фото
+          </h1>
+          <p className="mt-1 text-[length:var(--mingle-text-14)] text-[color:var(--mingle-text-secondary)]">
+            Сверка селфи с фотографиями профиля для выдачи значка верификации
+          </p>
+        </div>
+
+        <Link href="/admin" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           ← В админку
         </Link>
-      </header>
+      </div>
 
-      <main className="max-w-5xl mx-auto px-6 pt-2 space-y-4">
-        {items.length === 0 ? (
-          <div className="bg-white rounded-3xl p-10 text-center border border-gray-100 space-y-2">
-            <span className="text-4xl block">🎉</span>
-            <p className="text-sm font-bold text-gray-700">Новых заявок нет</p>
-          </div>
-        ) : (
-          items.map((item) => (
-            <div
+      {items.length === 0 ? (
+        <div className="space-y-2 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-12 text-center">
+          <span className="block text-4xl">🎉</span>
+          <p className="text-base font-bold text-[color:var(--mingle-text-primary)]">
+            Новых заявок нет
+          </p>
+          <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+            Все отправленные селфи уже проверены.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {items.map((item) => (
+            <article
               key={item.id}
-              className="bg-white rounded-3xl border border-gray-100 p-5 space-y-4"
+              className="space-y-4 rounded-[var(--mingle-radius-xl)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-surface)] p-5 sm:p-6"
             >
               <div>
-                <p className="text-sm font-black text-gray-900">
+                <h2 className="text-base font-bold text-[color:var(--mingle-text-primary)]">
                   {item.name}
                   {item.age ? ", " + item.age : ""}
-                </p>
-                <p className="text-[11px] text-gray-400">
+                </h2>
+                <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
                   {item.city ? item.city + " · " : ""}
                   заявка от{" "}
                   {new Date(item.created_at).toLocaleString("ru-RU", {
@@ -227,28 +244,32 @@ export default function AdminVerificationsPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--mingle-text-secondary)]">
                     Селфи с жестом 👍
                   </p>
                   {item.selfieUrl ? (
                     <img
                       src={item.selfieUrl}
                       alt="Селфи"
-                      className="w-full max-h-80 object-contain rounded-2xl bg-gray-50 border border-gray-100"
+                      className="max-h-80 w-full rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] bg-[color:var(--mingle-background)] object-contain"
                     />
                   ) : (
-                    <p className="text-xs text-rose-500">Не удалось загрузить фото</p>
+                    <p className="text-[length:var(--mingle-text-13)] text-rose-600 dark:text-rose-400">
+                      Не удалось загрузить фото
+                    </p>
                   )}
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--mingle-text-secondary)]">
                     Фото из профиля
                   </p>
                   {item.profilePhotos.length === 0 ? (
-                    <p className="text-xs text-gray-400">В профиле нет фото</p>
+                    <p className="text-[length:var(--mingle-text-13)] text-[color:var(--mingle-text-secondary)]">
+                      В профиле нет фото
+                    </p>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
                       {item.profilePhotos.map((url) => (
@@ -256,7 +277,7 @@ export default function AdminVerificationsPage() {
                           key={url}
                           src={url}
                           alt=""
-                          className="w-full aspect-square object-cover rounded-2xl border border-gray-100"
+                          className="aspect-square w-full rounded-[var(--mingle-radius-lg)] border border-[color:var(--mingle-border)] object-cover"
                         />
                       ))}
                     </div>
@@ -264,26 +285,30 @@ export default function AdminVerificationsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleDecision(item, true)}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  size="md"
                   disabled={busyId === item.id}
-                  className="bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-2xl transition cursor-pointer"
+                  onClick={() => handleDecision(item, true)}
+                  className="bg-emerald-600 text-white hover:bg-emerald-700"
                 >
                   ✓ Одобрить
-                </button>
-                <button
-                  onClick={() => handleDecision(item, false)}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
                   disabled={busyId === item.id}
-                  className="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-xs font-bold px-5 py-2.5 rounded-2xl transition cursor-pointer"
+                  onClick={() => handleDecision(item, false)}
                 >
                   Отклонить
-                </button>
+                </Button>
               </div>
-            </div>
-          ))
-        )}
-      </main>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
